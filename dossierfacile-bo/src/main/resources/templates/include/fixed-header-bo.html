@@ -40,6 +40,18 @@
         </form>
       </div>
       <div class="col d-flex justify-content-end align-items-center me-4">
+        <a
+          sec:authorize="hasRole('ROLE_OPERATOR')"
+          th:href="${designPreviewHref != null} ? ${designPreviewHref} : @{/bo(design='papier')}"
+          class="design-preview-link"
+          title="Essayer le nouveau design"
+          aria-label="Essayer le nouveau design"
+        ><svg class="design-preview-smiley" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+            <circle cx="16" cy="16" r="15" fill="#FFD21F" stroke="#E0A800" stroke-width="1.5"/>
+            <ellipse cx="11.2" cy="12.4" rx="1.9" ry="3" fill="#1D1D1B"/>
+            <ellipse cx="20.8" cy="12.4" rx="1.9" ry="3" fill="#1D1D1B"/>
+            <path d="M8.6 18.6c1.6 3.3 4.2 5 7.4 5s5.8-1.7 7.4-5" fill="none" stroke="#1D1D1B" stroke-width="2.2" stroke-linecap="round"/>
+          </svg></a>
         <button class="btn-theme-change"><i class="fa fa-moon-o"></i></button>
         <a
           sec:authorize="hasRole('ROLE_ADMIN') or hasRole('ROLE_OPERATOR')"

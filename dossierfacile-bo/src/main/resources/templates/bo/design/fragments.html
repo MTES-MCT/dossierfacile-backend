@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+  One document to review: the PDF on the left, the review panel on the right.
+  Must be included inside the processFile form (th:object = customMessage).
+  guarantorItem is null for the tenant's own documents.
+-->
+<section th:fragment="doc(messageItem, fieldPrefix, guarantorItem)"
+         class="doc" data-state="ok"
+         th:id="'doc-' + ${messageItem.documentId}"
+         th:data-category="${messageItem.documentCategory}"
+         th:data-owner="${guarantorItem == null} ? 'tenant' : 'guarantor'"
+         th:with="categoryLabel=#{${messageItem.documentCategory.label}},
+                  hasDocument=${!(messageItem.documentName == null || messageItem.documentName.isBlank())},
+                  documentLogs=${logser.getDocumentLogs(modificationLogs, messageItem.documentId)}">
+
+    <div class="doc__viewer">
+        <div class="viewer-bar">
+            <span class="viewer-bar__title">
+                <svg class="icon" aria-hidden="true"><use th:href="'/design/icons.svg#' + ${categoryIcons[messageItem.documentCategory.name()]}"/></svg>
+                <span th:text="${categoryLabel}">Pièce d'identité</span>
+            </span>
+            <button type="button" class="btn btn--quiet" th:if="${hasDocument}"
+                    th:data-dialog-open="'meta-' + ${messageItem.documentId}">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#info"/></svg>
+                Voir les métadonnées techniques
+            </button>
+        </div>
+        <iframe class="viewer-frame" loading="lazy" th:if="${hasDocument}"
+                th:title="'Document : ' + ${categoryLabel}"
+                th:src="'/pdf-viewer/pdfjs-dist/web/viewer.html?file=/documents/' + ${messageItem.documentName}"></iframe>
+        <div class="viewer-empty" th:unless="${hasDocument}">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#file-x"/></svg>
+            <p>Pas de document</p>
+        </div>
+    </div>
+
+    <aside class="doc__panel">
+        <header class="panel-head">
+            <span class="cat-icon" aria-hidden="true">
+                <svg class="icon"><use th:href="'/design/icons.svg#' + ${categoryIcons[messageItem.documentCategory.name()]}"/></svg>
+            </span>
+            <div class="panel-head__text">
+                <p class="panel-head__owner" th:text="${guarantorItem == null} ? 'Locataire' : 'Garant'">Locataire</p>
+                <h2 class="panel-head__title" th:text="${categoryLabel}">Pièce d'identité</h2>
+                <p class="panel-head__type">
+                    <span th:text="'Type : ' + #{${messageItem.documentSubCategory.label}}">Type : Passeport</span>
+                    <span th:if="${messageItem.documentCategoryStep != null}"
+                          th:text="' | ' + #{${messageItem.documentCategoryStep.label}}"></span>
+                </p>
+            </div>
+            <span class="doc-state" aria-live="polite">
+                <span class="doc-state__ok">Conforme</span>
+                <span class="doc-state__ko">À corriger</span>
+            </span>
+        </header>
+
+        <div class="panel-body">
+            <div class="note note--danger" th:if="${!documentLogs.isEmpty()}">
+                <p class="note__title">
+                    <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#triangle-alert"/></svg>
+                    Modifications opérateurs
+                </p>
+                <p th:each="log : ${documentLogs}" th:text="${log.getModificationText()}"></p>
+            </div>
+
+            <dl class="guarantor" th:if="${guarantorItem != null}">
+                <div th:if="${guarantorItem.typeGuarantor != null}">
+                    <dt>Garant</dt>
+                    <dd th:text="${guarantorTypes[guarantorItem.typeGuarantor.name()]}">Organisme</dd>
+                </div>
+                <div th:if="${guarantorItem.firstName != null}">
+                    <dt>Nom</dt>
+                    <dd th:text="${guarantorItem.firstName} + ' ' + ${guarantorItem.lastName}"></dd>
+                </div>
+                <div th:if="${guarantorItem.preferredName != null}">
+                    <dt>Nom d'usage</dt>
+                    <dd th:text="${guarantorItem.preferredName}"></dd>
+                </div>
+                <div th:if="${guarantorItem.email != null}">
+                    <dt>Email</dt>
+                    <dd th:text="${guarantorItem.email}"></dd>
+                </div>
+                <div th:if="${guarantorItem.legalPersonName != null}">
+                    <dt>Personne morale</dt>
+                    <dd th:text="${guarantorItem.legalPersonName}"></dd>
+                </div>
+            </dl>
+
+            <div class="amount" th:if="${messageItem.documentCategory == T(fr.dossierfacile.common.enums.DocumentCategory).FINANCIAL}">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#euro"/></svg>
+                <div th:replace="~{bo/fragments/monthly-amount :: monthlyAmount(messageItem=${messageItem}, fieldPrefix=${fieldPrefix})}"></div>
+            </div>
+
+            <p class="expected"
+               th:if="${T(fr.dossierfacile.common.enums.DocumentSubCategory).SALARY == messageItem.documentSubCategory}">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#calendar"/></svg>
+                <span>3 bulletins attendus : <b th:text="${T(fr.gouv.bo.utils.DateFormatUtil).getExpectedPayslipMonths()}"></b></span>
+            </p>
+            <p class="expected"
+               th:if="${guarantorItem == null and T(fr.dossierfacile.common.enums.DocumentSubCategory).TENANT == messageItem.documentSubCategory}">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#calendar"/></svg>
+                <span>Quittances attendues : <b th:text="${T(fr.gouv.bo.utils.DateFormatUtil).getExpectedRentReceiptMonths()}"></b></span>
+            </p>
+
+            <div class="note note--warning" th:if="${messageItem.avisDetected != null and messageItem.avisDetected == true}">
+                <p class="note__title">
+                    <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#triangle-alert"/></svg>
+                    Attention, un avis de situation a été détecté
+                </p>
+            </div>
+
+            <div class="note note--previous" th:if="${messageItem.previousDeniedReasons != null}"
+                 th:with="reasons=${messageItem.previousDeniedReasons}">
+                <p class="note__title">
+                    <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#history"/></svg>
+                    Raisons du précédent refus
+                </p>
+                <ul>
+                    <li th:each="option : ${reasons.getCheckedOptions()}" th:utext="${option}"></li>
+                    <li th:if="${reasons.getComment() != null}" th:utext="${reasons.getComment()}"></li>
+                </ul>
+            </div>
+
+            <div th:replace="~{bo/fragments/document-analysis :: analysis(
+                    report=${messageItem.documentAnalysisReport},
+                    iaResults=${messageItem.documentIAResults},
+                    analysisReportComment=${messageItem.analysisReportComment},
+                    uid=${'doc-' + messageItem.documentId},
+                    documentRuleLevel=${documentRuleLevel},
+                    isTaxFrench=${messageItem.documentCategoryStep != null && messageItem.documentCategoryStep.name() == 'TAX_FRENCH_NOTICE'}
+                 )}"></div>
+
+            <div class="doc-analysis-explanation"
+                 th:if="${messageItem.customTex != null && !messageItem.customTex.isBlank()}">
+                <div class="doc-analysis-explanation__title">Explication de l'utilisateur</div>
+                <div class="doc-analysis-explanation__text">"<span th:text="${messageItem.customTex}"></span>"</div>
+            </div>
+
+            <div class="auto-read" th:if="${!messageItem.analyzedFiles.isEmpty()}">
+                <h3 class="auto-read__title">Lecture automatique</h3>
+                <ul>
+                    <li th:each="file : ${messageItem.analyzedFiles}" th:with="analysis=${file.analysis}">
+                        <span th:text="${file.summary}"></span>
+                        <span class="fa" th:classappend="${analysis.authenticationStatusCssClass}"
+                              th:text="' ' + ${analysis.authenticationStatus}"></span>
+                        <span class="text-danger" th:if="${analysis.isInWrongCategory}">Mauvaise catégorie</span>
+                        <div class="auto-read__content" th:if="${analysis.authenticatedContent != null}">
+                            <b>Informations extraites :</b>
+                            <span th:utext="${analysis.authenticatedContent}"></span>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <input th:field="*{__${fieldPrefix}__.documentCategory}" type="hidden"/>
+        <input th:field="*{__${fieldPrefix}__.documentSubCategory}" type="hidden"/>
+        <input th:field="*{__${fieldPrefix}__.documentCategoryStep}" type="hidden"/>
+        <input th:field="*{__${fieldPrefix}__.documentId}" type="hidden"/>
+
+        <fieldset class="reasons">
+            <legend class="reasons__legend">
+                <span>Motifs de refus</span>
+                <span class="reasons__count" aria-live="polite"></span>
+            </legend>
+            <p class="reasons__hint">Rien à cocher si le document est conforme.</p>
+            <div class="reason" th:each="itemDetail, j : ${messageItem.itemDetailList}">
+                <label class="reason__label">
+                    <input class="reason__box" type="checkbox"
+                           th:field="*{__${fieldPrefix}__.itemDetailList[__${j.index}__].check}"/>
+                    <input type="hidden" th:field="*{__${fieldPrefix}__.itemDetailList[__${j.index}__].message}"/>
+                    <input type="hidden" th:field="*{__${fieldPrefix}__.itemDetailList[__${j.index}__].idOptionMessage}"/>
+                    <span class="reason__mark" aria-hidden="true"></span>
+                    <span class="reason__text" th:utext="${itemDetail.formattedMessage}"></span>
+                </label>
+            </div>
+            <label class="comment">
+                <span class="comment__label">Commentaire pour le locataire</span>
+                <textarea class="comment__input" rows="3" placeholder="commentaire ..." autocomplete="off"
+                          th:field="*{__${fieldPrefix}__.commentDoc}"></textarea>
+            </label>
+        </fieldset>
+    </aside>
+
+    <dialog class="dialog dialog--meta" th:if="${hasDocument}" th:id="'meta-' + ${messageItem.documentId}">
+        <header class="dialog__head">
+            <h2 class="dialog__title"
+                th:text="'Métadonnées des fichiers (' + (${guarantorItem == null} ? 'Locataire' : 'Garant') + ') · ' + ${categoryLabel}"></h2>
+            <button type="button" class="iconbtn" data-dialog-close aria-label="Fermer">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#x"/></svg>
+            </button>
+        </header>
+        <div class="dialog__body">
+            <p class="dialog__empty" th:if="${messageItem.metadataOfFiles == null or messageItem.metadataOfFiles.isEmpty()}">
+                Aucune métadonnée technique trouvée.
+            </p>
+            <section class="meta-file" th:each="metadataItem : ${messageItem.metadataOfFiles}">
+                <h3 class="meta-file__name">
+                    <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#file-text"/></svg>
+                    <span th:text="'Fichier : ' + ${metadataItem.fileName}"></span>
+                </h3>
+                <table class="meta-file__table">
+                    <thead>
+                    <tr>
+                        <th>Clé</th>
+                        <th>Valeur</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="entry : ${metadataItem.metadata}">
+                        <td th:text="${entry.key}"></td>
+                        <td th:text="${entry.value}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+        </div>
+    </dialog>
+</section>
+
+<!-- One entry per document, used by the progress rail and by the final recap. -->
+<th:block th:fragment="doc-links(itemClass)">
+    <li th:each="messageItem : ${customMessage.messageItems}"
+        th:class="${itemClass}" data-state="ok" data-owner="tenant"
+        th:data-for="'doc-' + ${messageItem.documentId}"
+        th:data-category="${messageItem.documentCategory}">
+        <a th:href="'#doc-' + ${messageItem.documentId}">
+            <span th:class="${itemClass} + '__icon'" aria-hidden="true">
+                <svg class="icon"><use th:href="'/design/icons.svg#' + ${categoryIcons[messageItem.documentCategory.name()]}"/></svg>
+            </span>
+            <span th:class="${itemClass} + '__label'" th:text="#{${messageItem.documentCategory.label}}"></span>
+            <span th:class="${itemClass} + '__short'" th:text="${categoryShort[messageItem.documentCategory.name()]}"></span>
+            <span th:class="${itemClass} + '__state'"></span>
+        </a>
+    </li>
+    <th:block th:each="guarantorItem : ${customMessage.guarantorItems}">
+        <li th:each="messageItem : ${guarantorItem.messageItems}"
+            th:class="${itemClass}" data-state="ok" data-owner="guarantor"
+            th:data-for="'doc-' + ${messageItem.documentId}"
+            th:data-category="${messageItem.documentCategory}">
+            <a th:href="'#doc-' + ${messageItem.documentId}">
+                <span th:class="${itemClass} + '__icon'" aria-hidden="true">
+                    <svg class="icon"><use th:href="'/design/icons.svg#' + ${categoryIcons[messageItem.documentCategory.name()]}"/></svg>
+                </span>
+                <span th:class="${itemClass} + '__label'">
+                    <span th:class="${itemClass} + '__owner'">Garant · </span><span th:text="#{${messageItem.documentCategory.label}}" th:remove="tag"></span>
+                </span>
+                <span th:class="${itemClass} + '__short'">
+                    <span th:class="${itemClass} + '__owner'">Garant · </span><span th:text="${categoryShort[messageItem.documentCategory.name()]}" th:remove="tag"></span>
+                </span>
+                <span th:class="${itemClass} + '__state'"></span>
+            </a>
+        </li>
+    </th:block>
+</th:block>
+
+</body>
+</html>

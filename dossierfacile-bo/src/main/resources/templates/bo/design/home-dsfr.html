@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:data-design="${design}" data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: head('Accueil')}"/>
+</head>
+<body class="page-home" th:data-today="${stats.today}">
+
+<a class="skip-link" href="#nextApplication">Aller au traitement des dossiers</a>
+<nav th:replace="~{bo/design/layout :: appnav('home')}"></nav>
+
+<main>
+    <section class="hero">
+        <div class="wrap">
+            <div>
+                <p class="fr-badge fr-badge--info fr-badge--no-icon" th:text="${stats.dateLabel}">jeudi 26 novembre 2026</p>
+                <h1 class="hero__title" th:text="${stats.greeting} + ' ' + ${stats.firstName}">Bonjour Camille</h1>
+                <p class="hero__lede" th:if="${numberOfTenantsToProcess > 0}">
+                    <b th:data-count-to="${numberOfTenantsToProcess}"
+                       th:text="${#numbers.formatInteger(numberOfTenantsToProcess, 1, 'WHITESPACE')}">1 248</b>
+                    <span th:text="${numberOfTenantsToProcess > 1} ? 'dossiers sont en attente de traitement.' : 'dossier est en attente de traitement.'">dossiers sont en attente de traitement.</span>
+                </p>
+                <p class="hero__lede" th:unless="${numberOfTenantsToProcess > 0}">La file d’attente est vide. Merci pour les locataires !</p>
+                <div class="hero__cta">
+                    <a th:href="@{/bo/nextApplication}" class="fr-btn fr-btn--lg" id="nextApplication">
+                        Traiter un dossier
+                        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-right"/></svg>
+                    </a>
+                    <span class="hero__keys">ou <kbd>Ctrl</kbd> <kbd>Entrée</kbd></span>
+                </div>
+            </div>
+            <svg class="hero__art fr-artwork" aria-hidden="true" viewBox="0 0 80 80">
+                <use class="fr-artwork-decorative" href="/design/dsfr/artwork/document-signature.svg#artwork-decorative"/>
+                <use class="fr-artwork-minor" href="/design/dsfr/artwork/document-signature.svg#artwork-minor"/>
+                <use class="fr-artwork-major" href="/design/dsfr/artwork/document-signature.svg#artwork-major"/>
+            </svg>
+        </div>
+    </section>
+
+    <div class="wrap">
+        <section class="block" aria-labelledby="day-title">
+            <h2 class="block__title" id="day-title">Votre journée</h2>
+            <div class="figures">
+                <div class="figure"><b th:data-count-to="${stats.today}" th:text="${stats.today}">37</b><span th:text="${stats.today > 1} ? 'dossiers traités aujourd’hui' : 'dossier traité aujourd’hui'">dossiers traités aujourd’hui</span></div>
+                <div class="figure figure--ok"><b th:text="${stats.todayValidated}">31</b><span th:text="${stats.todayValidated > 1} ? 'validés' : 'validé'">validés</span></div>
+                <div class="figure figure--ko"><b th:text="${stats.todayDeclined}">6</b><span th:text="${stats.todayDeclined > 1} ? 'renvoyés pour correction' : 'renvoyé pour correction'">renvoyés pour correction</span></div>
+                <div class="figure"><b th:text="${stats.averageTimeLabel ?: '—'}">1 min 42</b><span>en moyenne par dossier</span></div>
+            </div>
+
+            <div class="duo">
+                <section class="card goal" data-goal th:data-done="${stats.today}" data-default="60">
+                    <div class="fr-stepper">
+                        <h3 class="fr-stepper__title">
+                            <span data-goal-left>Encore 23 dossiers</span>
+                            <span class="fr-stepper__state">Votre objectif du jour : <span th:text="${stats.today}">37</span> sur <span data-goal-target>60</span></span>
+                        </h3>
+                        <div class="fr-stepper__steps" data-fr-current-step="0" data-fr-steps="8"></div>
+                    </div>
+                    <p class="goal__foot">
+                        <span class="card__foot" style="margin: 0">Visible de vous seul·e, sur ce navigateur.</span>
+                        <span class="goal__steps">
+                            <button type="button" class="fr-btn fr-btn--secondary fr-btn--sm" data-goal-step="-5" aria-label="Baisser mon objectif de 5">− 5</button>
+                            <button type="button" class="fr-btn fr-btn--secondary fr-btn--sm" data-goal-step="5" aria-label="Augmenter mon objectif de 5">+ 5</button>
+                        </span>
+                    </p>
+                </section>
+
+                <section class="card week">
+                    <h3 class="card__title">Votre semaine</h3>
+                    <ol class="week__days">
+                        <li class="week__day" th:each="day : ${stats.week}" th:style="'--h:' + ${day.percent} + '%'"
+                            th:classappend="(${day.today} ? 'is-today ' : '') + (${day.future} ? 'is-future' : '')">
+                            <b th:text="${day.future} ? '–' : ${day.count}">52</b>
+                            <span class="week__track" aria-hidden="true"><i></i></span>
+                            <span th:text="${day.label}">lun.</span>
+                        </li>
+                    </ol>
+                    <p class="card__foot">
+                        <span th:text="${stats.weekTotal} + (${stats.weekTotal > 1} ? ' dossiers cette semaine' : ' dossier cette semaine')">275 dossiers cette semaine</span>
+                        <span th:if="${stats.lastWeekTotal > 0}" th:text="'· ' + ${stats.lastWeekTotal} + ' la semaine dernière'"></span>
+                    </p>
+                </section>
+
+                <section class="card" sec:authorize="hasRole('MANAGER')">
+                    <h3 class="card__title">File d’attente</h3>
+                    <section th:replace="~{bo/design/layout :: queue-insight}"></section>
+                </section>
+            </div>
+        </section>
+
+        <section class="block" aria-labelledby="tools-title" sec:authorize="hasRole('SUPPORT')">
+            <h2 class="block__title" id="tools-title">Les autres rubriques</h2>
+            <div th:replace="~{bo/design/layout :: tools}"></div>
+        </section>
+
+        <aside class="fr-callout tipbox">
+            <h2 class="fr-callout__title">Le saviez-vous ?</h2>
+            <ul th:replace="~{bo/design/layout :: tips}"></ul>
+            <button type="button" class="fr-btn fr-btn--tertiary" data-tips-next>Une autre astuce</button>
+        </aside>
+    </div>
+</main>
+
+<th:block th:replace="~{bo/design/layout :: foot}"/>
+<script src="/design/home.js"></script>
+</body>
+</html>

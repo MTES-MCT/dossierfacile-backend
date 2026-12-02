@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:data-design="${design}" data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: head('Accueil')}"/>
+</head>
+<body class="page-home" th:data-today="${stats.today}">
+
+<a class="skip-link" href="#nextApplication">Aller au traitement des dossiers</a>
+<nav th:replace="~{bo/design/layout :: appnav('home')}"></nav>
+
+<main class="home">
+    <header class="masthead">
+        <span class="masthead__date" th:text="${stats.dateLabel}">jeudi 26 novembre 2026</span>
+        <span class="masthead__title">Le journal de bord</span>
+        <span class="masthead__edition">Service instructeur · DossierFacile</span>
+    </header>
+
+    <section class="hero">
+        <div class="hero__text">
+            <h1 class="hero__title">
+                <span th:text="${stats.greeting}">Bonjour</span>
+                <em th:text="${stats.firstName}">Camille</em>,
+            </h1>
+            <p class="hero__lede" th:if="${numberOfTenantsToProcess > 0}">
+                <b class="hero__count" th:data-count-to="${numberOfTenantsToProcess}"
+                   th:text="${#numbers.formatInteger(numberOfTenantsToProcess, 1, 'WHITESPACE')}">1 248</b>
+                <span th:text="${numberOfTenantsToProcess > 1} ? 'dossiers attendent votre regard.' : 'dossier attend votre regard.'">dossiers attendent votre regard.</span>
+            </p>
+            <p class="hero__lede" th:unless="${numberOfTenantsToProcess > 0}">
+                La file d’attente est vide. Profitez-en pour souffler.
+            </p>
+            <div class="hero__cta">
+                <a th:href="@{/bo/nextApplication}" class="btn btn--primary btn--lg" id="nextApplication">
+                    Traiter un dossier
+                    <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-right"/></svg>
+                </a>
+                <span class="hero__keys">ou <kbd>Ctrl</kbd> <kbd>Entrée</kbd></span>
+            </div>
+        </div>
+
+        <!-- Date stamp, like the one that lands on every incoming letter -->
+        <div class="datestamp" aria-hidden="true">
+            <svg viewBox="0 0 200 200">
+                <defs>
+                    <path id="stamp-top" d="M 100,100 m -76,0 a 76,76 0 1,1 152,0"/>
+                    <path id="stamp-bottom" d="M 100,100 m -80,0 a 80,80 0 0,0 160,0"/>
+                </defs>
+                <circle class="datestamp__ring" cx="100" cy="100" r="94"/>
+                <circle class="datestamp__ring datestamp__ring--thin" cx="100" cy="100" r="62"/>
+                <text class="datestamp__text"><textPath href="#stamp-top" startOffset="50%" text-anchor="middle">DOSSIERFACILE</textPath></text>
+                <text class="datestamp__text datestamp__text--small"><textPath href="#stamp-bottom" startOffset="50%" text-anchor="middle">★ SERVICE INSTRUCTEUR ★</textPath></text>
+                <th:block th:with="parts=${#strings.arraySplit(stats.dateLabel, ' ')}">
+                    <text class="datestamp__day" x="100" y="108" text-anchor="middle" th:text="${parts[1]}">26</text>
+                    <text class="datestamp__month" x="100" y="128" text-anchor="middle"
+                          th:text="${#strings.toUpperCase(parts[2])} + ' ' + ${parts[3]}">NOVEMBRE 2026</text>
+                </th:block>
+            </svg>
+        </div>
+    </section>
+
+    <section class="figures" aria-label="Votre journée en chiffres">
+        <div class="figure">
+            <b class="figure__value" th:data-count-to="${stats.today}" th:text="${stats.today}">37</b>
+            <span class="figure__label" th:text="${stats.today > 1} ? 'dossiers traités aujourd’hui' : 'dossier traité aujourd’hui'">dossiers traités aujourd’hui</span>
+        </div>
+        <div class="figure">
+            <b class="figure__value" th:text="${stats.todayValidated}">31</b>
+            <span class="figure__label"><span th:text="${stats.todayValidated > 1} ? 'validés, et' : 'validé, et'">validés, et</span> <b th:text="${stats.todayDeclined}">6</b> <span th:text="${stats.todayDeclined > 1} ? 'renvoyés pour correction' : 'renvoyé pour correction'">renvoyés pour correction</span></span>
+        </div>
+        <div class="figure">
+            <b class="figure__value" th:text="${stats.averageTimeLabel ?: '—'}">1 min 42</b>
+            <span class="figure__label">en moyenne par dossier</span>
+        </div>
+        <div class="figure figure--goal" data-goal th:data-done="${stats.today}" data-default="60">
+            <b class="figure__value"><span th:text="${stats.today}">37</span><span class="figure__of"> / <span data-goal-target>60</span></span></b>
+            <span class="figure__label">
+                <span data-goal-left>Encore 23 dossiers</span><span class="goal-rest"> pour votre objectif du jour</span>
+                <span class="goal-steps">
+                    <button type="button" data-goal-step="-5" aria-label="Baisser mon objectif de 5">−</button>
+                    <button type="button" data-goal-step="5" aria-label="Augmenter mon objectif de 5">+</button>
+                </span>
+            </span>
+            <span class="goal-line" aria-hidden="true"><i></i></span>
+        </div>
+    </section>
+
+    <div class="columns">
+        <section class="block week" aria-labelledby="week-title">
+            <h2 class="block__title" id="week-title">Votre semaine</h2>
+            <ol class="week__bars">
+                <li class="week__day" th:each="day : ${stats.week}"
+                    th:classappend="(${day.today} ? 'is-today ' : '') + (${day.future} ? 'is-future' : '')"
+                    th:style="'--h:' + ${day.percent} + '%'">
+                    <span class="week__count" th:text="${day.future} ? '' : ${day.count}">52</span>
+                    <span class="week__bar" aria-hidden="true"><i></i></span>
+                    <span class="week__label" th:text="${day.label}">lun.</span>
+                </li>
+            </ol>
+            <p class="block__foot">
+                <b th:text="${stats.weekTotal}">275</b> <span th:text="${stats.weekTotal > 1} ? 'dossiers cette semaine' : 'dossier cette semaine'">dossiers cette semaine</span>
+                <span th:if="${stats.lastWeekTotal > 0}">· <span th:text="${stats.lastWeekTotal}">293</span> la semaine dernière</span>
+            </p>
+        </section>
+
+        <section class="block toolbox" aria-labelledby="tools-title"
+                 sec:authorize="hasRole('SUPPORT')">
+            <h2 class="block__title" id="tools-title">Les autres rubriques</h2>
+            <div th:replace="~{bo/design/layout :: tools}"></div>
+        </section>
+
+        <section class="block block--insight" sec:authorize="hasRole('MANAGER')">
+            <h2 class="block__title">La file d’attente</h2>
+            <section th:replace="~{bo/design/layout :: queue-insight}"></section>
+        </section>
+    </div>
+
+    <aside class="tipbox">
+        <p class="tipbox__title">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#lightbulb"/></svg>
+            Le saviez-vous ?
+        </p>
+        <ul th:replace="~{bo/design/layout :: tips}"></ul>
+        <button type="button" class="btn btn--quiet" data-tips-next>Une autre astuce</button>
+    </aside>
+</main>
+
+<th:block th:replace="~{bo/design/layout :: foot}"/>
+<script src="/design/home.js"></script>
+</body>
+</html>

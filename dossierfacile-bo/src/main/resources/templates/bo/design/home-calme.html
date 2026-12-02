@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:data-design="${design}" data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: head('Accueil')}"/>
+</head>
+<body class="page-home" th:data-today="${stats.today}">
+
+<a class="skip-link" href="#nextApplication">Aller au traitement des dossiers</a>
+<nav th:replace="~{bo/design/layout :: appnav('home')}"></nav>
+
+<main class="home">
+    <div class="halo" aria-hidden="true"></div>
+
+    <p class="home__date" th:text="${#strings.capitalize(stats.dateLabel)}">Jeudi 26 novembre 2026</p>
+    <h1 class="home__hello" th:text="${stats.greeting} + ' ' + ${stats.firstName} + '.'">Bonjour Camille.</h1>
+    <p class="home__lede" th:if="${numberOfTenantsToProcess > 0}">
+        <b th:data-count-to="${numberOfTenantsToProcess}"
+           th:text="${#numbers.formatInteger(numberOfTenantsToProcess, 1, 'WHITESPACE')}">1 248</b>
+        <span th:text="${numberOfTenantsToProcess > 1} ? 'dossiers attendent. Un seul à la fois.' : 'dossier attend.'">dossiers attendent. Un seul à la fois.</span>
+    </p>
+    <p class="home__lede home__lede--empty" th:unless="${numberOfTenantsToProcess > 0}">La file d’attente est vide. Respirez.</p>
+
+    <div class="home__go">
+        <a class="btn btn--primary" id="nextApplication" th:href="@{/bo/nextApplication}">
+            Traiter un dossier
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-right"/></svg>
+        </a>
+        <p class="home__keys">ou <kbd>Ctrl</kbd> <kbd>Entrée</kbd></p>
+    </div>
+
+    <section class="quiet" aria-label="Votre journée">
+        <div class="quiet__item"><b th:text="${stats.today}">37</b><span th:text="${stats.today > 1} ? 'traités aujourd’hui' : 'traité aujourd’hui'">traités aujourd’hui</span></div>
+        <div class="quiet__item"><b th:text="${stats.todayValidated}">31</b><span th:text="${stats.todayValidated > 1} ? 'validés' : 'validé'">validés</span></div>
+        <div class="quiet__item"><b th:text="${stats.todayDeclined}">6</b><span th:text="${stats.todayDeclined > 1} ? 'renvoyés pour correction' : 'renvoyé pour correction'">renvoyés pour correction</span></div>
+        <div class="quiet__item"><b th:text="${stats.averageTimeLabel ?: '—'}">1 min 42</b><span>en moyenne</span></div>
+    </section>
+
+    <div class="pair">
+        <section class="soft goal" data-goal th:data-done="${stats.today}" data-default="60">
+            <h2 class="soft__title">Votre objectif du jour</h2>
+            <p class="goal__line"><b th:text="${stats.today}">37</b> sur <span data-goal-target>60</span></p>
+            <div class="goal__track" aria-hidden="true"><i></i></div>
+            <p class="goal__foot">
+                <span data-goal-left>Encore 23 dossiers</span>
+                <span class="goal__steps">
+                    <button type="button" data-goal-step="-5" aria-label="Baisser mon objectif de 5">−</button>
+                    <button type="button" data-goal-step="5" aria-label="Augmenter mon objectif de 5">+</button>
+                </span>
+            </p>
+        </section>
+
+        <section class="soft week">
+            <h2 class="soft__title" th:text="'Votre semaine · ' + ${stats.weekTotal} + (${stats.weekTotal > 1} ? ' dossiers' : ' dossier')">Votre semaine</h2>
+            <ol class="week__days">
+                <li th:each="day : ${stats.week}" th:style="'--h:' + ${day.percent} + '%'"
+                    th:classappend="(${day.today} ? 'is-today ' : '') + (${day.future} ? 'is-future' : '')">
+                    <i></i><b th:text="${day.future} ? '·' : ${day.count}">52</b><span th:text="${day.label}">lun.</span>
+                </li>
+            </ol>
+        </section>
+
+        <section class="soft insight-card" sec:authorize="hasRole('MANAGER')">
+            <h2 class="soft__title">File d’attente</h2>
+            <section th:replace="~{bo/design/layout :: queue-insight}"></section>
+        </section>
+    </div>
+
+    <div class="more" sec:authorize="hasRole('SUPPORT')">
+        <div th:replace="~{bo/design/layout :: tools}"></div>
+    </div>
+
+    <aside class="tip">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#lightbulb"/></svg>
+        <ul th:replace="~{bo/design/layout :: tips}"></ul>
+    </aside>
+</main>
+
+<th:block th:replace="~{bo/design/layout :: foot}"/>
+<script src="/design/home.js"></script>
+</body>
+</html>

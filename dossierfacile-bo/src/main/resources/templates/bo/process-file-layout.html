@@ -6,7 +6,7 @@
     <head th:replace="~{include/process-file-layout-head :: head}"></head>
 </head>
 <body class="bg-body-secondary container-fluid">
-<header layout:fragment="header" class="fixed-header">
+<header layout:fragment="header" class="fixed-header" th:with="designPreviewHref='?design=papier'">
     <div th:replace="~{include/fixed-header-bo :: fixed-header-bo}">...</div>
 </header>
 <div layout:fragment="content"></div>

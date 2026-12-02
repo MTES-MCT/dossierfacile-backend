@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:data-design="${design}" data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: head('Accueil')}"/>
+</head>
+<body class="page-home" th:data-today="${stats.today}">
+
+<a class="skip-link" href="#nextApplication">Aller au traitement des dossiers</a>
+<nav th:replace="~{bo/design/layout :: appnav('home')}"></nav>
+
+<main class="bento"
+      th:with="profile=${#authorization.expression('hasRole(''ADMIN'')') ? 'admin' : (#authorization.expression('hasRole(''MANAGER'')') ? 'manager' : (#authorization.expression('hasRole(''SUPPORT'')') ? 'support' : 'operator'))}"
+      th:classappend="'bento--' + ${profile}">
+
+    <section class="card hero" aria-labelledby="hero-title">
+        <p class="hero__date">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#calendar"/></svg>
+            <span th:text="${stats.dateLabel}">jeudi 26 novembre 2026</span>
+        </p>
+        <h1 class="hero__title" id="hero-title">
+            <span th:text="${stats.greeting}">Bonjour</span>
+            <span class="hero__name" th:text="${stats.firstName}">Camille</span>
+            <span class="hero__wave" aria-hidden="true">👋</span>
+        </h1>
+        <p class="hero__lede" th:if="${numberOfTenantsToProcess > 0}">
+            <b class="hero__count" th:data-count-to="${numberOfTenantsToProcess}"
+               th:text="${#numbers.formatInteger(numberOfTenantsToProcess, 1, 'WHITESPACE')}">1 248</b>
+            <span th:text="${numberOfTenantsToProcess > 1} ? 'dossiers attendent un coup d’œil.' : 'dossier attend un coup d’œil.'">dossiers attendent un coup d’œil.</span>
+        </p>
+        <p class="hero__lede" th:unless="${numberOfTenantsToProcess > 0}">
+            La file est vide, bravo à toute l’équipe&nbsp;! <span aria-hidden="true">🎉</span><br/>
+            C’est le moment idéal pour un café.
+        </p>
+        <div class="hero__cta">
+            <a th:href="@{/bo/nextApplication}" class="btn btn--hero" id="nextApplication">
+                Traiter un dossier
+                <span class="btn__arrow" aria-hidden="true">
+                    <svg class="icon"><use href="/design/icons.svg#arrow-right"/></svg>
+                </span>
+            </a>
+            <span class="hero__keys">ou <kbd>Ctrl</kbd> <kbd>Entrée</kbd></span>
+        </div>
+
+        <!-- The five pieces of a dossier, in the colours used everywhere else -->
+        <div class="hero__stack" aria-hidden="true">
+            <span class="hero__doc" data-category="TAX"><svg class="icon"><use href="/design/icons.svg#landmark"/></svg></span>
+            <span class="hero__doc" data-category="FINANCIAL"><svg class="icon"><use href="/design/icons.svg#wallet"/></svg></span>
+            <span class="hero__doc" data-category="PROFESSIONAL"><svg class="icon"><use href="/design/icons.svg#briefcase"/></svg></span>
+            <span class="hero__doc" data-category="RESIDENCY"><svg class="icon"><use href="/design/icons.svg#house"/></svg></span>
+            <span class="hero__doc" data-category="IDENTIFICATION"><svg class="icon"><use href="/design/icons.svg#id-card"/></svg></span>
+        </div>
+    </section>
+
+    <section class="card goal" data-goal th:data-done="${stats.today}" data-default="60" aria-labelledby="goal-title">
+        <h2 class="card__title" id="goal-title">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#target"/></svg>
+            Mon objectif du jour
+        </h2>
+        <div class="goal__ring">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+                <defs>
+                    <linearGradient id="goal-gradient" x1="0" y1="0" x2="1" y2="1">
+                        <stop class="goal__stop-from" offset="0"/>
+                        <stop class="goal__stop-to" offset="1"/>
+                    </linearGradient>
+                </defs>
+                <circle class="goal__track" cx="60" cy="60" r="50"/>
+                <circle class="goal__arc" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="0 100" data-goal-arc=""/>
+            </svg>
+            <p class="goal__center">
+                <b class="goal__done" th:data-count-to="${stats.today}" th:text="${stats.today}">37</b>
+                <span class="goal__of">sur <span data-goal-target="">60</span></span>
+            </p>
+        </div>
+        <p class="goal__left" data-goal-left="">Encore 23 dossiers</p>
+        <div class="goal__steps">
+            <button type="button" data-goal-step="-5" aria-label="Baisser mon objectif de 5 dossiers">−</button>
+            <span>Ajuster</span>
+            <button type="button" data-goal-step="5" aria-label="Augmenter mon objectif de 5 dossiers">+</button>
+        </div>
+        <p class="goal__note">Rien que pour vous&nbsp;: personne d’autre ne le voit.</p>
+    </section>
+
+    <section class="card badge" aria-labelledby="badge-title"
+             th:with="level=${stats.today >= 50 ? 3 : (stats.today >= 25 ? 2 : (stats.today >= 10 ? 1 : 0))}"
+             th:data-level="${level}">
+        <span class="badge__sticker" aria-hidden="true">
+            <svg class="icon"><use th:href="'/design/icons.svg#' + ${ {'coffee', 'rocket', 'zap', 'trophy'}[level] }"/></svg>
+        </span>
+        <div class="badge__body">
+            <p class="badge__eyebrow">Badge du jour</p>
+            <h2 class="badge__title" id="badge-title"
+                th:text="${ {'On s’échauffe', 'Bien lancé·e', 'En rythme', 'Inarrêtable'}[level] }">En rythme</h2>
+            <p class="badge__text"
+               th:text="${ {'Prochain badge à 10 dossiers.', 'Prochain badge à 25 dossiers.', 'Prochain badge à 50 dossiers.', 'Le plus beau badge du jour. Chapeau !'}[level] }">Prochain badge à 50 dossiers.</p>
+        </div>
+    </section>
+
+    <section class="card today" aria-labelledby="today-title">
+        <h2 class="card__title" id="today-title">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#sparkles"/></svg>
+            Aujourd’hui
+        </h2>
+        <span class="today__split" aria-hidden="true" th:if="${stats.today > 0}"
+              th:style="'--split:' + ${stats.todayValidatedPercent()} + '%'"><i></i></span>
+        <ul class="today__list">
+            <li class="today__item today__item--ok">
+                <span class="today__icon" aria-hidden="true"><svg class="icon"><use href="/design/icons.svg#check"/></svg></span>
+                <b th:text="${stats.todayValidated}">31</b>
+                <span th:text="${stats.todayValidated > 1} ? 'validés' : 'validé'">validés</span>
+            </li>
+            <li class="today__item today__item--ko">
+                <span class="today__icon" aria-hidden="true"><svg class="icon"><use href="/design/icons.svg#pen-line"/></svg></span>
+                <b th:text="${stats.todayDeclined}">6</b>
+                <span th:text="${stats.todayDeclined > 1} ? 'renvoyés' : 'renvoyé'">renvoyés</span>
+            </li>
+            <li class="today__item today__item--time">
+                <span class="today__icon" aria-hidden="true"><svg class="icon"><use href="/design/icons.svg#timer"/></svg></span>
+                <b th:text="${stats.averageTimeLabel ?: '—'}">1 min 42</b>
+                <span>en moyenne</span>
+            </li>
+        </ul>
+    </section>
+
+    <section class="card week" aria-labelledby="week-title">
+        <h2 class="card__title" id="week-title">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#chart-column"/></svg>
+            Ma semaine
+        </h2>
+        <ol class="week__bars">
+            <li class="week__day" th:each="day : ${stats.week}"
+                th:classappend="(${day.today} ? 'is-today ' : '') + (${day.future} ? 'is-future' : '')"
+                th:style="'--h:' + ${day.percent} + '%'">
+                <span class="week__count" th:text="${day.future} ? '' : ${day.count}">52</span>
+                <span class="week__bar" aria-hidden="true"><i></i></span>
+                <span class="week__label" th:text="${day.label}">lun.</span>
+            </li>
+        </ol>
+        <p class="week__foot">
+            <b th:text="${stats.weekTotal}">198</b>
+            <span th:text="${stats.weekTotal > 1} ? 'dossiers cette semaine' : 'dossier cette semaine'">dossiers cette semaine</span>
+            <span class="week__last" th:if="${stats.lastWeekTotal > 0}"
+                  th:text="'· ' + ${stats.lastWeekTotal} + ' la semaine dernière'">· 293 la semaine dernière</span>
+        </p>
+    </section>
+
+    <section class="card toolbox" aria-labelledby="tools-title" sec:authorize="hasRole('SUPPORT')">
+        <h2 class="card__title" id="tools-title">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#layers"/></svg>
+            Les autres rubriques
+        </h2>
+        <div th:replace="~{bo/design/layout :: tools}"></div>
+    </section>
+
+    <section class="card queue" aria-labelledby="queue-title" sec:authorize="hasRole('MANAGER')">
+        <h2 class="card__title" id="queue-title">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#inbox"/></svg>
+            La file d’attente
+        </h2>
+        <section th:replace="~{bo/design/layout :: queue-insight}"></section>
+        <p class="queue__empty">Rien à signaler&nbsp;: aucun dossier en attente.</p>
+    </section>
+
+    <aside class="card tip">
+        <span class="tip__bulb" aria-hidden="true">
+            <svg class="icon"><use href="/design/icons.svg#lightbulb"/></svg>
+        </span>
+        <p class="tip__title">Le saviez-vous&nbsp;?</p>
+        <ul th:replace="~{bo/design/layout :: tips}"></ul>
+        <button type="button" class="btn btn--ghost tip__next" data-tips-next="">Une autre astuce</button>
+    </aside>
+</main>
+
+<th:block th:replace="~{bo/design/layout :: foot}"/>
+<script src="/design/home.js"></script>
+</body>
+</html>
