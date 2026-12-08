@@ -945,6 +945,11 @@ strong {
     text-decoration: underline;
 }
 
+/* The address of the questionnaire is too long for the column beside the QR code, so it takes the whole width below it. */
+.questionnaire-link {
+    font-size: 10.5pt;
+}
+
 .feedback {
     display: table;
     width: 100%;
@@ -990,6 +995,11 @@ strong {
     font-weight: bold;
     text-align: right;
     vertical-align: bottom;
+}
+
+.footer-link {
+    color: #000091;
+    text-decoration: underline;
 }
 
 .page-number::after {
