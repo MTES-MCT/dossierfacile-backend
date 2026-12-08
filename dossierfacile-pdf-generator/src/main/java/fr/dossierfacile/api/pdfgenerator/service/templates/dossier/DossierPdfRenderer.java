@@ -47,7 +47,7 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor
 public class DossierPdfRenderer {
 
-    static final String QUESTIONNAIRE_URL = "https://dossierfacile.fr/questionnaire";
+    static final String QUESTIONNAIRE_URL = "https://www.dossierfacile.logement.gouv.fr/questionnaire";
     private static final int QR_CODE_SIZE = 280;
 
     private final DownloadService downloadService;

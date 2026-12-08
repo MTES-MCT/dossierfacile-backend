@@ -277,7 +277,7 @@
                 <div class="contact-card">
                     <h2 class="contact-title"><img src="res:images/flag.png" alt=""/>Signaler une pièce</h2>
                     <p class="contact-text">Une pièce vous semble fausse ou n'aurait pas dû être validée ? Écrivez-nous.</p>
-                    <a class="contact-link" href="mailto:contact@dossierfacile.fr" title="Écrire à DossierFacile">contact@dossierfacile.fr</a>
+                    <a class="contact-link" href="mailto:contact@dossierfacile.logement.gouv.fr" title="Écrire à DossierFacile">contact@dossierfacile.logement.gouv.fr</a>
                 </div>
                 <div class="contact-spacer"></div>
                 <div class="contact-card">
@@ -286,16 +286,17 @@
                         <div class="feedback-text">
                             <h2 class="contact-title">Donnez votre avis sur DossierFacile</h2>
                             <p class="contact-text">Flashez le code ou rendez-vous sur :</p>
-                            <a class="contact-link" th:href="${questionnaireUrl}" title="Questionnaire DossierFacile">dossierfacile.fr/questionnaire</a>
                         </div>
                     </div>
+                    <a class="contact-link questionnaire-link" th:href="${questionnaireUrl}" title="Questionnaire DossierFacile">dossierfacile.logement.gouv.fr/questionnaire</a>
                 </div>
             </div>
         </div>
     </th:block>
 
     <div th:fragment="footer" class="footer">
-        <p class="footer-mention">DossierFacile aide à constituer et à partager ce dossier. Il ne garantit pas la location et n'intervient pas dans un litige entre le locataire, le bailleur ou un intermédiaire.</p>
+        <p class="footer-mention">DossierFacile aide à constituer et à partager ce dossier. Il ne garantit pas la location et n'intervient pas dans un litige entre le locataire, le bailleur ou un intermédiaire.
+            <a class="footer-link" href="https://www.dossierfacile.logement.gouv.fr/cgu" title="Conditions générales d'utilisation de DossierFacile">Conditions générales d'utilisation</a></p>
         <p class="footer-page"><span class="page-number"></span></p>
     </div>
 

@@ -1,5 +1,13 @@
 package fr.dossierfacile.api.pdfgenerator.service.templates.dossier;
 
+import com.google.zxing.BinaryBitmap;
+import com.google.zxing.ChecksumException;
+import com.google.zxing.DecodeHintType;
+import com.google.zxing.FormatException;
+import com.google.zxing.NotFoundException;
+import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
+import com.google.zxing.common.HybridBinarizer;
+import com.google.zxing.qrcode.QRCodeReader;
 import fr.dossierfacile.api.pdfgenerator.service.PdfSignatureServiceImpl;
 import fr.dossierfacile.api.pdfgenerator.service.interfaces.DownloadService;
 import fr.dossierfacile.common.entity.ApartmentSharing;
@@ -13,11 +21,17 @@ import fr.dossierfacile.common.repository.TenantLogRepository;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.interactive.action.PDActionURI;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink;
+import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.pdmodel.documentinterchange.logicalstructure.PDStructureElement;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
@@ -26,6 +40,7 @@ import java.nio.file.Files;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -100,6 +115,27 @@ class DossierPdfRendererTest {
                 .contains("Sommaire, suite")
                 .contains("Une personne morale")
                 .contains("Deux organismes");
+    }
+
+    @Test
+    void should_link_to_the_questionnaire_the_contact_and_the_terms() throws IOException {
+        renderAndCheck(DossierFixtures.shortNames(), "validated-links.pdf", "Dossier de location de Camille Lefèvre");
+
+        try (PDDocument document = Loader.loadPDF(new File(OUTPUT, "validated-links.pdf"))) {
+            PDPage lastPage = document.getPage(document.getNumberOfPages() - 1);
+            assertThat(linksOf(lastPage)).contains(
+                    "https://www.dossierfacile.logement.gouv.fr/questionnaire",
+                    "mailto:contact@dossierfacile.logement.gouv.fr",
+                    "https://www.dossierfacile.logement.gouv.fr/cgu");
+            for (PDPage page : document.getPages()) {
+                assertThat(linksOf(page)).contains("https://www.dossierfacile.logement.gouv.fr/cgu");
+            }
+            // The address is written in full on one line, so that a reader of a printed copy can type it.
+            PDFTextStripper stripper = new PDFTextStripper();
+            stripper.setStartPage(document.getNumberOfPages());
+            assertThat(stripper.getText(document)).contains("dossierfacile.logement.gouv.fr/questionnaire\n");
+            assertThat(qrCodeOf(lastPage)).isEqualTo("https://www.dossierfacile.logement.gouv.fr/questionnaire");
+        }
     }
 
     @Test
@@ -390,6 +426,28 @@ class DossierPdfRendererTest {
         return apartmentSharing.getTenants().stream()
                 .flatMap(t -> Stream.concat(t.getDocuments().stream(), t.getGuarantors().stream().flatMap(g -> g.getDocuments().stream())))
                 .toList();
+    }
+
+    private static List<String> linksOf(PDPage page) throws IOException {
+        List<String> links = new ArrayList<>();
+        for (PDAnnotation annotation : page.getAnnotations()) {
+            if (annotation instanceof PDAnnotationLink link && link.getAction() instanceof PDActionURI uri) {
+                links.add(uri.getURI());
+            }
+        }
+        return links;
+    }
+
+    /** Reads the QR code as a phone would, from a picture of the printed page. */
+    private static String qrCodeOf(PDPage page) throws IOException {
+        try (PDDocument single = new PDDocument()) {
+            single.importPage(page);
+            BufferedImage picture = new PDFRenderer(single).renderImageWithDPI(0, 200);
+            BinaryBitmap bitmap = new BinaryBitmap(new HybridBinarizer(new BufferedImageLuminanceSource(picture)));
+            return new QRCodeReader().decode(bitmap, Map.of(DecodeHintType.TRY_HARDER, true)).getText();
+        } catch (NotFoundException | ChecksumException | FormatException e) {
+            throw new AssertionError("No readable QR code on the page", e);
+        }
     }
 
     private static List<String> alternatives(List<Object> structure) {
