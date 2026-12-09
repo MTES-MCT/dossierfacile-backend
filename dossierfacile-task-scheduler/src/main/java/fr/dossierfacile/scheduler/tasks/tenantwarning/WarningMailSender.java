@@ -144,8 +144,10 @@ public class WarningMailSender {
         }
         log.info("Sending deletion confirmation email to {} (id: {})", user.getEmail(), user.getId());
         Map<String, String> variables = new HashMap<>();
-        variables.put("PRENOM", user.getFirstName());
-        variables.put("NOM", Strings.isNullOrEmpty(user.getPreferredName()) ? user.getLastName() : user.getPreferredName());
+        // Brevo rejects the email when params is empty, so a missing name is sent as an empty string
+        variables.put("PRENOM", Strings.nullToEmpty(user.getFirstName()));
+        variables.put("NOM", Strings.nullToEmpty(
+                Strings.isNullOrEmpty(user.getPreferredName()) ? user.getLastName() : user.getPreferredName()));
 
         SendSmtpEmailTo sendSmtpEmailTo = new SendSmtpEmailTo();
         sendSmtpEmailTo.setEmail(user.getEmail());
