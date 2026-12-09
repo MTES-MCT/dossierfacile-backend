@@ -37,7 +37,10 @@ public class CustomAppender extends AppenderBase<ILoggingEvent> {
                     for (StackTraceElementProxy line : throwableProxy.getStackTraceElementProxyArray()) {
                         stackTrace.append(line).append("\n");
                     }
-                    message = throwableProxy.getMessage();
+                    // The exception message alone can be empty or lack context, so keep the formatted message in front
+                    String exceptionMessage = throwableProxy.getMessage();
+                    message = message + " | " + throwableProxy.getClassName()
+                            + (exceptionMessage != null ? ": " + exceptionMessage : "");
                     loggedStackTrace = stackTrace.toString();
                 }
             }

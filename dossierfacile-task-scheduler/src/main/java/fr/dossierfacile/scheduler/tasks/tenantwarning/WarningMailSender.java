@@ -77,7 +77,7 @@ public class WarningMailSender {
                         e.getCode(), e);
             }
             // The error is tied to this recipient (invalid address, for instance), so retrying would fail again
-            logBrevoApiError("sendWarningMail", user.getEmail(), templateId, e);
+            logBrevoApiError("sendWarningMail", user.getId(), templateId, e);
         }
     }
 
@@ -90,7 +90,7 @@ public class WarningMailSender {
         try {
             sendWarningMail(user, templateId, variables);
         } catch (ApiException e) {
-            logBrevoApiError("sendWarningMail", user.getEmail(), templateId, e);
+            logBrevoApiError("sendWarningMail", user.getId(), templateId, e);
         }
     }
 
@@ -144,8 +144,10 @@ public class WarningMailSender {
         }
         log.info("Sending deletion confirmation email to {} (id: {})", user.getEmail(), user.getId());
         Map<String, String> variables = new HashMap<>();
-        variables.put("PRENOM", user.getFirstName());
-        variables.put("NOM", Strings.isNullOrEmpty(user.getPreferredName()) ? user.getLastName() : user.getPreferredName());
+        // Brevo rejects the email when params is empty, so a missing name is sent as an empty string
+        variables.put("PRENOM", Strings.nullToEmpty(user.getFirstName()));
+        variables.put("NOM", Strings.nullToEmpty(
+                Strings.isNullOrEmpty(user.getPreferredName()) ? user.getLastName() : user.getPreferredName()));
 
         SendSmtpEmailTo sendSmtpEmailTo = new SendSmtpEmailTo();
         sendSmtpEmailTo.setEmail(user.getEmail());
@@ -163,14 +165,14 @@ public class WarningMailSender {
             log.info("Deletion confirmation email sent successfully to {}", user.getEmail());
         } catch (ApiException e) {
             // Log the error but don't throw - email is best-effort and should not affect the deletion
-            logBrevoApiError("sendEmailOwnerDeleted", user.getEmail(), templateOwnerDeleted, e);
+            logBrevoApiError("sendEmailOwnerDeleted", user.getId(), templateOwnerDeleted, e);
         }
     }
 
-    private void logBrevoApiError(String method, String email, Long templateId, ApiException e) {
-        log.error("Brevo API error in {} - email: {}, templateId: {}, httpCode: {}, responseBody: {}",
+    private void logBrevoApiError(String method, Long userId, Long templateId, ApiException e) {
+        log.error("Brevo API error in {} - userId: {}, templateId: {}, httpCode: {}, responseBody: {}",
                 method,
-                email,
+                userId,
                 templateId,
                 e.getCode(),
                 e.getResponseBody(),
