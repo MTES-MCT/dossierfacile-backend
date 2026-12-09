@@ -69,14 +69,14 @@ public class WarningMailSender {
         try {
             sendWarningMail(user, templateId, variables);
         } catch (ApiException e) {
-            if (isTransient(e)) {
+            if (isRetryable(e)) {
                 // Propagate so that the tenant is not marked as warned and the email is retried on the next run
-                throw new TransientMailDeliveryException(
-                        "Brevo temporarily failed to send warning template " + templateId + " to tenant " + user.getId()
+                throw new RetryableMailDeliveryException(
+                        "Brevo failed to send warning template " + templateId + " to tenant " + user.getId()
                                 + " (httpCode " + e.getCode() + "): " + describeCause(e),
                         e.getCode(), e);
             }
-            // Permanent error (invalid recipient, template, API key...): retrying would fail again
+            // The error is tied to this recipient (invalid address, for instance), so retrying would fail again
             logBrevoApiError("sendWarningMail", user.getEmail(), templateId, e);
         }
     }
@@ -95,17 +95,17 @@ public class WarningMailSender {
     }
 
     /**
-     * A failure is transient when Brevo did not answer (network error or timeout, httpCode 0),
-     * rate limited the call (429) or failed on its side (5xx).
+     * Returns true when the failure would hit every tenant, not only this one, so the email is worth retrying.
      */
-    static boolean isTransient(ApiException e) {
+    static boolean isRetryable(ApiException e) {
         int code = e.getCode();
-        return code == 0 || code == 429 || code >= 500;
+        return code == 0 || code == 401 || code == 403 || code == 404 || code == 429 || code >= 500;
     }
 
     private static String describeCause(ApiException e) {
         Throwable cause = e.getCause() != null ? e.getCause() : e;
-        return cause.getClass().getSimpleName() + ": " + cause.getMessage();
+        String description = cause.getClass().getSimpleName() + ": " + cause.getMessage();
+        return isNotBlank(e.getResponseBody()) ? description + " - " + e.getResponseBody() : description;
     }
 
     private void sendWarningMail(User user, Long templateId, Map<String, String> variables) throws ApiException {

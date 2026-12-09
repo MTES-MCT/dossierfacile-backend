@@ -112,7 +112,7 @@ class TenantWarningTaskTest {
     @Test
     void should_retry_on_next_run_without_alerting_when_a_brevo_failure_is_isolated() {
         addTenants(1, 10, 0);
-        failTransiently(Set.of(5L));
+        failWithRetryableError(Set.of(5L));
 
         task.accountWarningsForDocumentDeletion();
 
@@ -123,7 +123,7 @@ class TenantWarningTaskTest {
         assertThat(logsAt(Level.WARN)).anyMatch(message -> message.contains("tenant [5]"));
 
         // Next run: Brevo is back, only the tenant left behind is warned
-        failTransiently(Set.of());
+        failWithRetryableError(Set.of());
         task.accountWarningsForDocumentDeletion();
 
         verify(tenantWarningService, times(11)).sendFirstWarning(any());
@@ -133,7 +133,7 @@ class TenantWarningTaskTest {
     @Test
     void should_alert_when_every_email_fails_because_brevo_looks_down() {
         addTenants(1, 50, 0);
-        failTransiently(Set.copyOf(tenantsWithDocuments.keySet()));
+        failWithRetryableError(Set.copyOf(tenantsWithDocuments.keySet()));
 
         task.accountWarningsForDocumentDeletion();
 
@@ -177,11 +177,11 @@ class TenantWarningTaskTest {
         return null;
     }
 
-    private void failTransiently(Set<Long> tenantIds) {
+    private void failWithRetryableError(Set<Long> tenantIds) {
         doAnswer(invocation -> {
             Tenant tenant = invocation.getArgument(0);
             if (tenantIds.contains(tenant.getId())) {
-                throw new TransientMailDeliveryException("timeout", 0, null);
+                throw new RetryableMailDeliveryException("timeout", 0, null);
             }
             return setWarnings(tenant, 1);
         }).when(tenantWarningService).sendFirstWarning(any());

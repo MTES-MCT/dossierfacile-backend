@@ -110,9 +110,9 @@ public class TenantWarningTask extends AbstractTask {
 
     /**
      * Sends the warning to every eligible tenant.
-     * A transient Brevo failure only logs a WARN: the tenant is not marked as warned and is retried on the next run.
-     * The run logs an ERROR (and therefore alerts) only when every email failed, i.e. Brevo looks down:
-     * otherwise a lasting outage would go unnoticed while no tenant is warned nor archived anymore.
+     * A retryable Brevo failure only logs a WARN. The tenant is not marked as warned and gets the email on the next run.
+     * The run logs an ERROR, which triggers an alert, only when every email failed. That means Brevo is down
+     * or our account is misconfigured, and no tenant would be warned or archived until someone fixes it.
      */
     private void processWarnings(LocalDateTime limitDate, int currentWarnings, Consumer<Tenant> warningAction) {
         List<Long> tenantIds = new ArrayList<>();
@@ -126,10 +126,10 @@ public class TenantWarningTask extends AbstractTask {
 
         countTenantIdForLogging(tenantIds);
         if (failedMails.get() > 0 && sentMails.get() == 0) {
-            log.error("Brevo looks unavailable: all {} warning emails failed, these tenants will be warned on the next run",
+            log.error("Brevo is unavailable or misconfigured: all {} warning emails failed, these tenants will be warned on the next run",
                     failedMails.get());
         } else if (failedMails.get() > 0) {
-            log.warn("{} warning emails failed transiently and will be retried on the next run", failedMails.get());
+            log.warn("{} warning emails failed and will be retried on the next run", failedMails.get());
         }
     }
 
@@ -167,7 +167,7 @@ public class TenantWarningTask extends AbstractTask {
         try {
             warningAction.accept(tenant);
             sentMails.incrementAndGet();
-        } catch (TransientMailDeliveryException e) {
+        } catch (RetryableMailDeliveryException e) {
             failedMails.incrementAndGet();
             log.warn("Warning email not sent to tenant [{}], it will be retried on the next run: {}",
                     tenant.getId(), e.getMessage());

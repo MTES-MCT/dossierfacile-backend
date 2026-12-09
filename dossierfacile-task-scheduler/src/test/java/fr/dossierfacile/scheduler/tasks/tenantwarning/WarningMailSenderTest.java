@@ -40,7 +40,7 @@ class WarningMailSenderTest {
         when(brevo.sendTransacEmail(any())).thenThrow(new ApiException(new SocketTimeoutException("timeout")));
 
         assertThatThrownBy(() -> sender.sendEmailFirstWarningForDeletionOfDocuments(tenant, token))
-                .isInstanceOf(TransientMailDeliveryException.class)
+                .isInstanceOf(RetryableMailDeliveryException.class)
                 .hasMessageContaining("tenant 42")
                 .hasMessageContaining("SocketTimeoutException: timeout");
     }
@@ -51,14 +51,29 @@ class WarningMailSenderTest {
         when(brevo.sendTransacEmail(any())).thenThrow(new ApiException(httpCode, "error"));
 
         assertThatThrownBy(() -> sender.sendEmailSecondWarningForDeletionOfDocuments(tenant, token))
-                .isInstanceOf(TransientMailDeliveryException.class)
-                .satisfies(e -> assertThat(((TransientMailDeliveryException) e).getHttpCode()).isEqualTo(httpCode));
+                .isInstanceOf(RetryableMailDeliveryException.class)
+                .satisfies(e -> assertThat(((RetryableMailDeliveryException) e).getHttpCode()).isEqualTo(httpCode));
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {400, 401, 404})
-    void should_not_retry_permanent_errors(int httpCode) throws ApiException {
-        when(brevo.sendTransacEmail(any())).thenThrow(new ApiException(httpCode, "error"));
+    @ValueSource(ints = {401, 403, 404})
+    void should_propagate_account_configuration_errors_so_that_tenants_are_not_marked_as_warned(int httpCode)
+            throws ApiException {
+        // A rejected API key or an unknown template fails for every tenant, not only this one
+        when(brevo.sendTransacEmail(any()))
+                .thenThrow(new ApiException(httpCode, "error", null, "{\"code\":\"unauthorized\"}"));
+
+        assertThatThrownBy(() -> sender.sendEmailFirstWarningForDeletionOfDocuments(tenant, token))
+                .isInstanceOf(RetryableMailDeliveryException.class)
+                .hasMessageContaining("httpCode " + httpCode)
+                .hasMessageContaining("unauthorized")
+                .satisfies(e -> assertThat(((RetryableMailDeliveryException) e).getHttpCode()).isEqualTo(httpCode));
+    }
+
+    @Test
+    void should_not_retry_errors_tied_to_the_recipient() throws ApiException {
+        // Brevo answers 400 for an invalid recipient address
+        when(brevo.sendTransacEmail(any())).thenThrow(new ApiException(400, "error"));
 
         assertThatCode(() -> sender.sendEmailFirstWarningForDeletionOfDocuments(tenant, token))
                 .doesNotThrowAnyException();
