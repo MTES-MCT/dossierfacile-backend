@@ -175,7 +175,7 @@
 
         <div class="deposit">
             <p class="deposit-intro" th:text="|${m.plural ? 'Les candidats ont' : 'Le candidat a'} déposé toutes les pièces demandées. Seules certaines vérifications automatisées ont été réalisées : ${m.inProgress ? 'aucun agent' : 'personne de l\'équipe'} DossierFacile n'a relu les pièces.|">Les candidats ont déposé toutes les pièces demandées.</p>
-            <p class="deposit-request"><strong th:text="|${m.plural ? 'Les locataires peuvent' : 'Le locataire peut'} demander une vérification gratuite à DossierFacile.|">Les locataires peuvent demander une vérification gratuite à DossierFacile.</strong></p>
+            <p class="deposit-request" th:unless="${m.inProgress}"><strong th:text="|${m.plural ? 'Les locataires peuvent' : 'Le locataire peut'} demander une vérification gratuite à DossierFacile.|">Les locataires peuvent demander une vérification gratuite à DossierFacile.</strong></p>
             <p class="deposit-link">Comprendre les statuts d'un dossier : <a class="see-page" href="#statuses" title="Comprendre les statuts d'un dossier">voir page </a></p>
         </div>
 
