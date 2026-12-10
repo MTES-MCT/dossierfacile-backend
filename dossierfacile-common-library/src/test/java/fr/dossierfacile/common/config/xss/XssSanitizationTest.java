@@ -129,4 +129,37 @@ class XssSanitizationTest {
     void cleanHtml_shouldReturnNullForNullInput() {
         assertThat(XssSanitizer.cleanHtml(null)).isNull();
     }
+
+    @Test
+    void sanitize_shouldTurnLineBreaksIntoSpaces() {
+        assertThat(XssSanitizer.sanitize("first line\r\nsecond line")).isEqualTo("first line second line");
+    }
+
+    @Test
+    void sanitizeKeepingLineBreaks_shouldKeepEachLine() {
+        assertThat(XssSanitizer.sanitizeKeepingLineBreaks("first line\r\n\r\nthird line\nlast"))
+                .isEqualTo("first line\n\nthird line\nlast");
+    }
+
+    @Test
+    void sanitizeKeepingLineBreaks_shouldStillStripTags() {
+        assertThat(XssSanitizer.sanitizeKeepingLineBreaks("<b>bold</b>\n<script>alert(1)</script>ok\n<img\nsrc=x onerror=alert(1)>"))
+                .doesNotContain("<")
+                .startsWith("bold\nok\n");
+    }
+
+    @Test
+    void sanitizeKeepingLineBreaks_shouldReturnEmptyForBlankLinesOnly() {
+        assertThat(XssSanitizer.sanitizeKeepingLineBreaks("\n  \r\n \n")).isEmpty();
+    }
+
+    @Test
+    void sanitizeKeepingLineBreaks_shouldTrimBlankLinesAround() {
+        assertThat(XssSanitizer.sanitizeKeepingLineBreaks("\n\nfirst\n\nsecond\n\n")).isEqualTo("first\n\nsecond");
+    }
+
+    @Test
+    void sanitizeKeepingLineBreaks_shouldReturnNullForNullInput() {
+        assertThat(XssSanitizer.sanitizeKeepingLineBreaks(null)).isNull();
+    }
 }

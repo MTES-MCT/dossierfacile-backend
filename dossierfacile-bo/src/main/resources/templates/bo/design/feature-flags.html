@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: head('Feature flags')}"/>
+</head>
+<body class="page-inner">
+
+<a class="skip-link" href="#main">Aller au contenu</a>
+<nav th:replace="~{bo/design/layout :: appnav('tools')}"></nav>
+
+<main class="page" id="main">
+    <header class="page-head">
+        <div class="page-head__text">
+            <p class="crumbs"><a th:href="@{/bo}"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-left"/></svg>Accueil</a></p>
+            <h1 class="page-title">Feature flags</h1>
+            <p class="page-lede">Activer, couper ou déployer progressivement une fonctionnalité.</p>
+        </div>
+    </header>
+
+    <p class="flash flash--ko" role="alert" th:if="${errorMessage}">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#triangle-alert"/></svg><span th:text="${errorMessage}">Erreur</span></p>
+    <p class="flash flash--ok" role="status" th:if="${successMessage}">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#circle-check"/></svg><span th:text="${successMessage}">Enregistré</span></p>
+
+    <section class="glass card" aria-labelledby="flags-title">
+        <div class="card__head">
+            <h2 class="card__title" id="flags-title">Fonctionnalités
+                <span class="card__count" th:text="${#lists.size(featureFlags)}">6</span></h2>
+        </div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th scope="col">Fonctionnalité</th>
+                    <th scope="col">Déployée le</th>
+                    <th scope="col">Public</th>
+                    <th scope="col" class="num">Déploiement</th>
+                    <th scope="col">État</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="feature : ${featureFlags}" th:with="isGlobal=${globalFlagKeys.contains(feature.key)}">
+                    <td>
+                        <span class="table__main mono" th:text="${feature.key}">tenant_completed_optin</span>
+                        <span class="table__sub" th:text="${feature.description}">Description</span>
+                    </td>
+                    <td class="nowrap" th:text="${feature.deploymentDate != null} ? ${#temporals.format(feature.deploymentDate, 'dd/MM/yyyy HH:mm')} : '—'">01/12/2026 10:00</td>
+                    <td>
+                        <span class="badge badge--plain" th:if="${isGlobal}" title="Flag global : s’applique à tous les utilisateurs">Tous (flag global)</span>
+                        <span class="badge badge--info" th:if="${!isGlobal and feature.onlyForNewUser}">Nouveaux utilisateurs</span>
+                        <span class="badge badge--plain" th:if="${!isGlobal and !feature.onlyForNewUser}">Tous les utilisateurs</span>
+                    </td>
+                    <td class="num">
+                        <span class="muted" th:if="${isGlobal}" title="Flag global : activé ou coupé, sans pourcentage">—</span>
+                        <th:block th:unless="${isGlobal}">
+                            <span style="display: inline-flex; align-items: center; gap: 6px">
+                                <b th:text="${feature.rolloutPct} + ' %'">25 %</b>
+                                <button type="button" class="rowlink" th:data-dialog-open="'rollout-' + ${feature.key}"
+                                        th:aria-label="'Modifier le pourcentage de ' + ${feature.key}" title="Modifier le pourcentage">
+                                    <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#pencil"/></svg></button>
+                            </span>
+                            <dialog class="dialog dialog--sm" th:id="'rollout-' + ${feature.key}" th:aria-labelledby="'rollout-title-' + ${feature.key}" style="text-align: left">
+                                <form th:action="@{/bo/feature-flags/rollout}" method="post">
+                                    <div class="dialog__body">
+                                        <h2 class="dialog__title" th:id="'rollout-title-' + ${feature.key}">Modifier le déploiement</h2>
+                                        <p class="dialog__text mono" th:text="${feature.key}">tenant_completed_optin</p>
+                                        <p class="flash flash--warn" style="margin: 14px 0 0">
+                                            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#triangle-alert"/></svg>
+                                            <span>Changer le pourcentage déclenche un recalcul immédiat pour tous les utilisateurs concernés.
+                                                Cela peut peser sur la base de données.</span>
+                                        </p>
+                                        <div class="field">
+                                            <label class="field__label" th:for="'rolloutValue-' + ${feature.key}">Nouveau pourcentage (0 à 100)</label>
+                                            <input type="number" class="input input--num" th:id="'rolloutValue-' + ${feature.key}" name="value"
+                                                   min="0" max="100" th:value="${feature.rolloutPct}" required/>
+                                        </div>
+                                        <input type="hidden" name="key" th:value="${feature.key}"/>
+                                    </div>
+                                    <footer class="dialog__foot">
+                                        <button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button>
+                                        <button type="submit" class="btn btn--primary">Valider</button>
+                                    </footer>
+                                </form>
+                            </dialog>
+                        </th:block>
+                    </td>
+                    <td>
+                        <form th:action="@{/bo/feature-flags/toggle}" method="post"
+                              th:data-confirm-title="${feature.active} ? 'Couper cette fonctionnalité ?' : 'Activer cette fonctionnalité ?'"
+                              th:data-confirm="${feature.key} + (${feature.active} ? ' ne sera plus disponible.' : ' sera disponible selon son déploiement.')"
+                              th:data-confirm-label="${feature.active} ? 'Couper' : 'Activer'"
+                              th:data-confirm-tone="${feature.active} ? 'danger'">
+                            <input type="hidden" name="key" th:value="${feature.key}"/>
+                            <button type="submit" class="switch" role="switch" th:aria-checked="${feature.active} ? 'true' : 'false'"
+                                    th:aria-label="${feature.key}" th:title="${feature.active} ? 'Couper' : 'Activer'">
+                                <span class="switch__track" aria-hidden="true"></span>
+                                <span th:text="${feature.active} ? 'Active' : 'Coupée'">Active</span>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="glass card" style="margin-top: var(--gap)" aria-labelledby="rollback-title">
+        <div class="card__head"><h2 class="card__title" id="rollback-title">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#rotate-ccw"/></svg>Retour arrière des dossiers complétés</h2></div>
+        <p class="card__hint">
+            Rebascule tous les dossiers au statut <b>COMPLETED</b> en <b>TO_PROCESS</b> : ils reviennent dans la file de traitement
+            et un e-mail est envoyé à chaque locataire. Retour arrière total uniquement : le flag <code>tenant_completed_optin</code>
+            doit d’abord être coupé ou à 0&nbsp;%.
+        </p>
+        <p class="flash" th:unless="${completedRollbackAllowed}">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#lock"/></svg>
+            <span>Action indisponible : coupez le flag <code>tenant_completed_optin</code> ou passez son déploiement à 0&nbsp;% pour la débloquer.</span>
+        </p>
+        <form th:if="${completedRollbackAllowed}" th:action="@{/bo/feature-flags/completed-rollback}" method="post"
+              data-confirm-title="Rebasculer tous les dossiers COMPLETED ?" data-confirm-label="Rebasculer" data-confirm-tone="danger"
+              data-confirm="Tous ces dossiers reviennent dans la file de traitement et chaque locataire reçoit un e-mail. Cette action est irréversible.">
+            <button type="submit" class="btn btn--danger">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#rotate-ccw"/></svg>
+                Rebasculer les dossiers COMPLETED
+            </button>
+        </form>
+    </section>
+</main>
+
+<th:block th:replace="~{bo/design/layout :: foot}"/>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: head(${userApiDTO.name} ?: 'Partenaire')}"/>
+</head>
+<body class="page-inner">
+
+<a class="skip-link" href="#main">Aller au contenu</a>
+<nav th:replace="~{bo/design/layout :: appnav('tools')}"></nav>
+
+<main class="page" id="main">
+    <header class="page-head">
+        <div class="page-head__text">
+            <p class="crumbs"><a th:href="@{/bo/userApi}"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-left"/></svg>Partenaires API</a></p>
+            <h1 class="page-title" th:text="${userApiDTO.name2} ?: (${userApiDTO.name} ?: 'Partenaire')">Mon partenaire</h1>
+            <p class="page-lede mono" th:text="${userApiDTO.name}">dfconnect-monpartenaire</p>
+        </div>
+    </header>
+
+    <section class="glass card">
+        <form th:replace="~{bo/design/user-api-form :: form}"></form>
+    </section>
+</main>
+
+<th:block th:replace="~{bo/design/layout :: foot}"/>
+</body>
+</html>

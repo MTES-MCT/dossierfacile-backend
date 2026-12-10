@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: head('Mon activité')}"/>
+</head>
+<body class="page-inner">
+
+<a class="skip-link" href="#main">Aller au contenu</a>
+<nav th:replace="~{bo/design/layout :: appnav('activity')}"></nav>
+
+<main class="page" id="main" data-bars-scope>
+    <header class="page-head">
+        <div class="page-head__text">
+            <h1 class="page-title">Mon activité</h1>
+            <p class="page-lede">Les dossiers que vous avez traités, jour par jour, sur les dernières semaines.</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn--primary" th:href="@{/bo/nextApplication}">
+                Traiter un dossier
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-right"/></svg>
+            </a>
+        </div>
+    </header>
+
+    <div class="cols cols--aside">
+        <section class="glass card" aria-labelledby="days-title">
+            <div class="card__head">
+                <h2 class="card__title" id="days-title">Dossiers traités par jour</h2>
+            </div>
+            <div class="empty" th:if="${#lists.isEmpty(listTreatedCountByDay)}">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#inbox"/></svg>
+                <b>Rien à afficher pour l’instant</b>
+                <p>Vos dossiers traités apparaîtront ici dès le premier envoi.</p>
+            </div>
+            <ol class="bars" data-bars th:unless="${#lists.isEmpty(listTreatedCountByDay)}">
+                <li class="bars__row" th:each="row : ${listTreatedCountByDay}" th:data-count="${row[1]}"
+                    th:with="day=${T(java.time.LocalDate).parse(row[0].toString())}">
+                    <span class="bars__label" th:text="${#strings.capitalize(#temporals.format(day, 'EEEE d MMMM', new java.util.Locale('fr')))}">Jeudi 10 décembre</span>
+                    <span class="bars__track" aria-hidden="true"><i></i></span>
+                    <span class="bars__value" th:text="${row[1]}">42</span>
+                </li>
+            </ol>
+        </section>
+
+        <div class="stack">
+            <section class="glass card" aria-label="Mon compte">
+                <div class="who">
+                    <span class="avatar" aria-hidden="true"
+                          th:text="${#strings.toUpperCase(#strings.substring(operator.email, 0, 1))}">C</span>
+                    <div>
+                        <p class="who__name" th:text="${#authentication.principal.firstName} ?: 'Opérateur'">Camille</p>
+                        <p class="who__meta" th:text="${operator.email}">camille@dossierfacile.fr</p>
+                        <p class="who__meta">Identifiant <span class="mono" th:text="${operator.id}">12</span></p>
+                    </div>
+                </div>
+            </section>
+            <section class="glass card" aria-label="En résumé" th:unless="${#lists.isEmpty(listTreatedCountByDay)}">
+                <div class="figures">
+                    <div><p class="figure" data-bars-total>0</p><p>dossiers sur la période</p></div>
+                    <div><p class="figure" data-bars-max>0</p><p>votre meilleure journée</p></div>
+                    <div><p class="figure" data-bars-average>0</p><p>en moyenne par jour travaillé</p></div>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{bo/design/layout :: foot}"/>
+</body>
+</html>

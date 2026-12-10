@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: head(${#strings.isEmpty(tenantPrincipal.fullName)} ? 'Dossier ' + ${apartmentSharing.id} : ${tenantPrincipal.fullName})}"/>
+</head>
+<body class="page-inner"
+      th:with="categoryIcons=${ {'IDENTIFICATION':'id-card', 'RESIDENCY':'house', 'PROFESSIONAL':'briefcase', 'FINANCIAL':'wallet', 'TAX':'landmark', 'IDENTIFICATION_LEGAL_PERSON':'building-2', 'GUARANTEE_PROVIDER_CERTIFICATE':'badge-check', 'NULL':'file-text'} },
+               guarantorTypes=${ {'NATURAL_PERSON':'Personne physique', 'LEGAL_PERSON':'Personne morale', 'ORGANISM':'Organisme'} },
+               applicationTypes=${ {'ALONE':'Dossier individuel', 'COUPLE':'Dossier en couple', 'GROUP':'Dossier en colocation'} },
+               several=${#lists.size(tenants) > 1}">
+
+<a class="skip-link" href="#main">Aller au contenu</a>
+<nav th:replace="~{bo/design/layout :: appnav('')}"></nav>
+
+<main class="page page--wide" id="main">
+
+    <p class="flash flash--ko" role="alert" th:if="${errorMessage}">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#triangle-alert"/></svg>
+        <span th:text="${errorMessage}">Erreur</span>
+    </p>
+
+    <header class="account-head">
+        <div class="who">
+            <span class="avatar" aria-hidden="true"
+                  th:text="${(#strings.isEmpty(tenantPrincipal.firstName) ? '' : #strings.toUpperCase(#strings.substring(tenantPrincipal.firstName, 0, 1))) + (#strings.isEmpty(tenantPrincipal.preferredName) ? (#strings.isEmpty(tenantPrincipal.lastName) ? '' : #strings.toUpperCase(#strings.substring(tenantPrincipal.lastName, 0, 1))) : #strings.toUpperCase(#strings.substring(tenantPrincipal.preferredName, 0, 1)))}">JD</span>
+            <div>
+                <h1 class="who__name" th:text="${#strings.isEmpty(tenantPrincipal.fullName)} ? 'Locataire sans nom' : ${tenantPrincipal.fullName}">Jean Dupont</h1>
+                <p class="who__meta">
+                    Dossier n° <span class="mono" th:text="${apartmentSharing.id}">698</span>
+                    · <span th:text="${applicationTypes[apartmentSharing.applicationType.name()]} ?: ${apartmentSharing.applicationType}">Dossier individuel</span>
+                    <span th:if="${several}" th:text="' · ' + ${#lists.size(tenants)} + ' locataires'"> · 2 locataires</span>
+                </p>
+            </div>
+        </div>
+        <div class="card__actions">
+            <span th:replace="~{bo/design/parts :: status(${apartmentSharing.status})}"></span>
+        </div>
+    </header>
+
+    <div class="tabs glass" role="tablist" aria-label="Sections du dossier" th:classappend="${#lists.size(tenants) > 2} ? 'tabs--split'"
+         th:with="tenantIds=${#lists.sort(tenants.![id])}">
+        <button type="button" class="tab" role="tab" id="tab-colocatio" aria-controls="panel-colocatio" sec:authorize="hasRole('ROLE_SUPPORT')">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#folder-open"/></svg>
+            <span th:text="#{apartmentSharing}">Dossier</span>
+        </button>
+        <th:block th:each="tenantId : ${tenantIds}">
+            <button type="button" class="tab" role="tab" th:each="tenant : ${tenants}" th:if="${tenant.id == tenantId}"
+                    th:id="'tab-tenant' + ${tenant.id}" th:aria-controls="'panel-tenant' + ${tenant.id}">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#user-round"/></svg>
+                <span th:text="${#strings.isEmpty(tenant.fullName)} ? (${#strings.isEmpty(tenant.email)} ? 'Locataire' : ${tenant.email}) : ${tenant.fullName}">Jean Dupont</span>
+            </button>
+        </th:block>
+        <span class="tabs__sep" aria-hidden="true"></span>
+        <th:block th:each="tenantId : ${tenantIds}">
+            <button type="button" class="tab" role="tab" th:each="tenant : ${tenants}" th:if="${tenant.id == tenantId}"
+                    th:id="'tab-tenant-message' + ${tenant.id}" th:aria-controls="'panel-tenant-message' + ${tenant.id}">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#message-square"/></svg>
+                <span th:text="'Messages · ' + (${#strings.isEmpty(tenant.firstName)} ? (${#strings.isEmpty(tenant.email)} ? 'locataire' : ${tenant.email}) : ${tenant.firstName})">Messages · Jean</span>
+            </button>
+        </th:block>
+    </div>
+
+    <!-- ============ The dossier as a whole ============ -->
+    <section role="tabpanel" id="panel-colocatio" aria-labelledby="tab-colocatio" tabindex="0" hidden sec:authorize="hasRole('ROLE_SUPPORT')">
+        <div class="cols cols--aside">
+            <div class="stack">
+                <section class="glass card" aria-labelledby="shares-title">
+                    <div class="card__head">
+                        <h2 class="card__title" id="shares-title">Partages du dossier
+                            <span class="card__count" th:text="${#lists.size(activeLinks)}">2</span></h2>
+                    </div>
+                    <div class="empty" th:if="${#lists.isEmpty(activeLinks)}">
+                        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#link"/></svg>
+                        <b>Aucun partage actif</b>
+                        <p>Le locataire n’a partagé son dossier avec personne pour l’instant.</p>
+                    </div>
+                    <th:block th:each="link : ${activeLinks}">
+                        <article th:replace="~{bo/design/tenant-parts :: share(${link}, ${apartmentSharing})}"></article>
+                    </th:block>
+                </section>
+
+                <section class="glass card" aria-labelledby="deleted-title"
+                         th:with="inactiveLinks=${inactiveSharingLinks.?[linkType.toString() == 'LINK']},
+                                  inactiveMails=${inactiveSharingLinks.?[linkType.toString() == 'MAIL']},
+                                  inactiveOwners=${inactiveSharingLinks.?[linkType.toString() == 'OWNER']},
+                                  inactivePartners=${inactiveSharingLinks.?[linkType.toString() == 'PARTNER']}">
+                    <div class="card__head">
+                        <h2 class="card__title" id="deleted-title">Partages supprimés
+                            <span class="card__count" th:text="${#lists.size(inactiveSharingLinks)}">0</span></h2>
+                    </div>
+                    <details th:replace="~{bo/design/tenant-parts :: deleted-shares('Partages par lien', ${inactiveLinks}, false)}"></details>
+                    <details th:replace="~{bo/design/tenant-parts :: deleted-shares('Partages par e-mail', ${inactiveMails}, false)}"></details>
+                    <details th:replace="~{bo/design/tenant-parts :: deleted-shares('Propriétaires DossierFacile', ${inactiveOwners}, false)}"></details>
+                    <details th:replace="~{bo/design/tenant-parts :: deleted-shares('Partenaires', ${inactivePartners}, true)}"></details>
+                </section>
+            </div>
+
+            <div class="stack">
+                <section class="glass card" aria-labelledby="dossier-title">
+                    <div class="card__head"><h2 class="card__title" id="dossier-title">Le dossier</h2></div>
+                    <dl class="kv kv--compact">
+                        <dt>Statut</dt>
+                        <dd><span th:replace="~{bo/design/parts :: status(${apartmentSharing.status})}"></span></dd>
+                        <dt>Type</dt>
+                        <dd th:text="${applicationTypes[apartmentSharing.applicationType.name()]} ?: ${apartmentSharing.applicationType}"
+                            th:title="${apartmentSharing.applicationType}">Dossier individuel</dd>
+                        <dt>Locataires</dt>
+                        <dd th:text="${apartmentSharing.numberOfTenants}">1</dd>
+                    </dl>
+                </section>
+
+                <section class="glass card" aria-labelledby="actions-title">
+                    <div class="card__head"><h2 class="card__title" id="actions-title">Actions sur le dossier</h2></div>
+                    <div class="stack" style="gap: 10px; justify-items: start">
+                        <button type="button" class="btn btn--secondary" data-dialog-open="triggerPart">
+                            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#zap"/></svg>
+                            Renvoyer le webhook à un partenaire
+                        </button>
+                        <form th:method="delete" th:action="@{/bo/tenant/deleteApartmentSharing/{id}(id=${tenantPrincipal.id})}"
+                              data-confirm-title="Supprimer ce dossier ?" data-confirm-label="Supprimer le dossier" data-confirm-tone="danger"
+                              data-confirm="Le dossier et tous ses candidats seront supprimés. Cette action est définitive.">
+                            <button type="submit" class="btn btn--danger-quiet">
+                                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#trash-2"/></svg>
+                                Supprimer le dossier
+                            </button>
+                        </form>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <dialog class="dialog dialog--sm" id="triggerPart" aria-labelledby="triggerPart-title">
+            <form method="post" th:action="@{/bo/tenant/partner/{id}(id=${tenantPrincipal.id})}" th:object="${partnerUpdate}">
+                <div class="dialog__body">
+                    <h2 class="dialog__title" id="triggerPart-title">Renvoyer le webhook à un partenaire</h2>
+                    <p class="dialog__text">Le partenaire choisi reçoit à nouveau l’état actuel du dossier.</p>
+                    <div class="field">
+                        <label class="field__label" for="partner">Partenaire</label>
+                        <select class="select" id="partner" th:field="*{partner}" required>
+                            <option value="">Choisir un partenaire…</option>
+                            <option th:each="partner : ${partnersList}" th:text="${partner.name}" th:value="${partner.id}">Partenaire</option>
+                        </select>
+                    </div>
+                </div>
+                <footer class="dialog__foot">
+                    <button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button>
+                    <button type="submit" class="btn btn--primary" id="hrefPartner">Envoyer</button>
+                </footer>
+            </form>
+        </dialog>
+    </section>
+
+    <!-- ============ One panel per tenant ============ -->
+    <section role="tabpanel" th:each="tenant : ${tenants}" th:id="'panel-tenant' + ${tenant.id}"
+             th:aria-labelledby="'tab-tenant' + ${tenant.id}" tabindex="0" hidden
+             th:with="hasComment=${!T(org.apache.commons.lang3.StringUtils).isBlank(tenant.operatorComment)},
+                      partners=${partnerListByTenant.getNamesOfPartnerByTenantId(tenant.id)},
+                      displayName=${#strings.isEmpty(tenant.fullName) ? 'ce locataire' : tenant.fullName}">
+
+        <div class="toolbar glass card" style="margin-bottom: var(--gap); padding-top: 14px; padding-bottom: 14px">
+            <th:block sec:authorize="hasRole('ROLE_SUPPORT')">
+                <form th:method="post" th:id="'form-validated' + ${tenant.id}" th:action="@{/bo/tenant/{id}/validate(id=${tenant.id})}"
+                      data-ajax data-done="Dossier validé" data-confirm-title="Valider ce dossier ?" data-confirm-label="Valider le dossier"
+                      th:data-confirm="'Le dossier de ' + ${displayName} + ' passe au statut vérifié.'">
+                    <button type="submit" class="btn btn--ok">
+                        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#circle-check"/></svg>Valider le dossier</button>
+                </form>
+                <form th:method="post" th:id="'form-reprocess' + ${tenant.id}" th:action="@{/bo/tenant/{id}/reprocess(id=${tenant.id})}"
+                      data-ajax data-done="Dossier remis en traitement" data-confirm-title="Remettre ce dossier en traitement ?" data-confirm-label="Remettre en traitement"
+                      th:data-confirm="'Le dossier de ' + ${displayName} + ' retourne dans la file des opérateurs.'">
+                    <button type="submit" class="btn btn--secondary">
+                        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#rotate-ccw"/></svg>Remettre en traitement</button>
+                </form>
+                <form th:method="post" th:id="'form-denied' + ${tenant.id}" th:action="@{/bo/tenant/{id}/decline(id=${tenant.id})}"
+                      data-ajax data-done="Dossier refusé" data-confirm-title="Refuser ce dossier ?" data-confirm-label="Refuser le dossier" data-confirm-tone="danger"
+                      th:data-confirm="'Le dossier de ' + ${displayName} + ' passe au statut « modification demandée ».'">
+                    <button type="submit" class="btn btn--danger-quiet">
+                        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#circle-x"/></svg>Refuser le dossier</button>
+                </form>
+            </th:block>
+
+            <span class="toolbar__sep"></span>
+
+            <button type="button" class="btn btn--ghost" th:data-dialog-open="'target' + ${tenant.id}">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#history"/></svg>Historique</button>
+            <button type="button" class="btn btn--ghost" th:data-dialog-open="'add-comment-' + ${tenant.id}">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#pen-line"/></svg>
+                <span th:text="${hasComment} ? 'Modifier le commentaire' : 'Ajouter un commentaire'">Ajouter un commentaire</span></button>
+            <button type="button" class="btn btn--ghost" sec:authorize="hasRole('ROLE_SUPPORT')"
+                    th:if="${tenant.tenantType.toString() == 'JOIN' and tenant.apartmentSharing.applicationType.toString() != 'ALONE'}"
+                    th:data-dialog-open="'dissociateCotenant' + ${tenant.id}">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#split"/></svg>Dissocier</button>
+            <form th:if="${tenant.tenantType.toString() != 'CREATE'}" th:method="delete"
+                  th:action="@{/bo/tenant/deleteCoTenant/{id}(id=${tenant.id})}"
+                  data-confirm-title="Supprimer ce colocataire ?" data-confirm-label="Supprimer" data-confirm-tone="danger"
+                  th:data-confirm="'Le dossier de ' + ${displayName} + ' sera supprimé. Cette action est définitive.'">
+                <button type="submit" class="btn btn--danger-quiet">
+                    <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#trash-2"/></svg>Supprimer le colocataire</button>
+            </form>
+            <a class="btn btn--primary" th:href="@{/bo/tenant/{id}/processFile(id=${tenant.id})}">
+                Traiter les documents
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-right"/></svg>
+            </a>
+        </div>
+
+        <div class="callout" style="margin-bottom: var(--gap)" th:if="${hasComment}">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#triangle-alert"/></svg>
+            <div><b>Commentaire d’un opérateur</b><p style="white-space: pre-line" th:text="${tenant.operatorComment}">À rappeler lundi.</p></div>
+        </div>
+
+        <div class="cols">
+            <section class="glass card" th:aria-labelledby="'identity-title-' + ${tenant.id}">
+                <div class="card__head"><h2 class="card__title" th:id="'identity-title-' + ${tenant.id}">Le locataire</h2></div>
+                <dl class="kv kv--compact">
+                    <dt>Statut du dossier</dt>
+                    <dd>
+                        <span th:replace="~{bo/design/parts :: status(${tenant.status})}"></span>
+                        <span class="badge badge--info" style="margin-left: 6px" th:if="${isAutoValidatedByTenant.get(tenant.id)}"
+                              title="Dossier validé automatiquement par le bot">
+                            Validé automatiquement</span>
+                    </dd>
+                    <dt>Prénom</dt><dd th:text="${tenant.firstName} ?: '—'">Jean</dd>
+                    <dt>Nom</dt><dd th:text="${tenant.lastName} ?: '—'">Dupont</dd>
+                    <dt>Nom d’usage</dt><dd th:text="${tenant.preferredName} ?: '—'">—</dd>
+                    <dt>E-mail</dt>
+                    <dd th:with="verified=${tenantService.hasVerifiedEmailIfExistsInKeycloak(tenant)}">
+                        <span th:text="${tenant.email} ?: '—'">jean@example.fr</span>
+                        <span class="badge badge--ok" style="margin-left: 6px" th:if="${verified != null and verified}">Vérifié</span>
+                        <span class="badge badge--ko" style="margin-left: 6px" th:if="${verified != null and !verified}">Non vérifié</span>
+                        <span class="badge badge--info" style="margin-left: 6px" th:if="${tenant.franceConnect == true}">FranceConnect</span>
+                    </dd>
+                    <dt>Code postal</dt>
+                    <dd><span th:text="${tenant.zipCode} ?: '—'">69007</span> <span class="muted" th:if="${tenant.abroad == true}">· À l’étranger</span></dd>
+                    <dt>Type de compte</dt>
+                    <dd th:text="${tenant.tenantType.toString() == 'CREATE'} ? 'Utilisateur principal (a créé le dossier)' : 'Utilisateur invité (a rejoint le dossier)'">Utilisateur principal</dd>
+                    <dt>Identifiant</dt><dd class="mono" th:text="${tenant.id}">698</dd>
+                    <th:block th:if="${!partners.isEmpty()}">
+                        <dt>Partenaires</dt>
+                        <dd><span class="badges"><span class="badge badge--plain" th:each="item : ${partners}" th:text="${item}">Partenaire</span></span></dd>
+                    </th:block>
+                </dl>
+            </section>
+
+            <div class="stack">
+                <section class="glass card" th:aria-labelledby="'statement-title-' + ${tenant.id}">
+                    <div class="card__head"><h2 class="card__title" th:id="'statement-title-' + ${tenant.id}">Ce que dit le locataire</h2></div>
+                    <dl class="kv kv--compact">
+                        <dt>Déclaration sur l’honneur</dt>
+                        <dd>
+                            <span class="badge badge--ok" th:if="${tenant.honorDeclaration == true}">Signée</span>
+                            <span class="badge badge--ko" th:unless="${tenant.honorDeclaration == true}">Non signée</span>
+                        </dd>
+                        <dt>Mot du locataire</dt>
+                        <dd style="white-space: pre-line" th:text="${#strings.isEmpty(tenant.clarification)} ? '—' : ${tenant.clarification}">—</dd>
+                    </dl>
+                </section>
+
+                <section class="glass card" th:unless="${tenant.guarantors.isEmpty()}" th:aria-labelledby="'guarantors-title-' + ${tenant.id}">
+                    <div class="card__head">
+                        <h2 class="card__title" th:id="'guarantors-title-' + ${tenant.id}">Garants
+                            <span class="card__count" th:text="${#lists.size(tenant.guarantors)}">1</span></h2>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="table">
+                            <thead><tr><th scope="col">Garant</th><th scope="col">Type</th><th scope="col">E-mail</th></tr></thead>
+                            <tbody>
+                            <tr th:each="guarantor : ${tenant.guarantors}">
+                                <td>
+                                    <span class="table__main"
+                                          th:text="${!#strings.isEmpty(guarantor.legalPersonName)} ? ${guarantor.legalPersonName} : (${#strings.isEmpty(guarantor.firstName) and #strings.isEmpty(guarantor.lastName)} ? '—' : ${(guarantor.firstName ?: '') + ' ' + (guarantor.lastName ?: '')})">Marie Dupont</span>
+                                    <span class="table__sub" th:if="${!#strings.isEmpty(guarantor.preferredName)}" th:text="'Nom d’usage : ' + ${guarantor.preferredName}"></span>
+                                </td>
+                                <td th:text="${guarantorTypes[guarantor.typeGuarantor.name()]} ?: ${guarantor.typeGuarantor}" th:title="${guarantor.typeGuarantor}">Personne physique</td>
+                                <td th:text="${guarantor.email} ?: '—'">marie@example.fr</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- Shown only when at least one document below has a failed PDF (see .pdf-summary in pages.css) -->
+        <div class="flash flash--ko pdf-summary" role="alert">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#triangle-alert"/></svg>
+            <div>
+                <b>PDF en échec</b> — relancez la génération de ces documents :
+                <ul class="pdf-summary__list">
+                    <th:block th:each="document : ${tenantService.getAllDocumentCategories(tenant)}">
+                        <li th:if="${document.id != null and document.watermarkFile == null and (document.lastModifiedDate == null or document.lastModifiedDate.plusMinutes(30).isBefore(now))}">
+                            <a th:href="'#document-' + ${document.id}" data-jump th:text="#{${document.documentCategory.label}}">Pièce d’identité</a></li>
+                    </th:block>
+                    <th:block th:each="guarantor : ${tenant.guarantors}">
+                        <th:block th:each="document : ${tenantService.getAllDocumentCategoriesGuarantor(guarantor)}">
+                            <li th:if="${document.id != null and document.watermarkFile == null and (document.lastModifiedDate == null or document.lastModifiedDate.plusMinutes(30).isBefore(now))}">
+                                <a th:href="'#document-' + ${document.id}" data-jump th:text="'Garant · ' + #{${document.documentCategory.label}}">Garant · Pièce d’identité</a></li>
+                        </th:block>
+                    </th:block>
+                </ul>
+            </div>
+        </div>
+
+        <h2 class="subtitle">Documents du locataire</h2>
+        <div class="docs" id="update-status">
+            <th:block th:each="document, iter : ${tenantService.getAllDocumentCategories(tenant)}">
+                <article th:replace="~{bo/design/tenant-parts :: document(${document}, ${iter}, ${tenant.status})}"></article>
+            </th:block>
+        </div>
+
+        <th:block th:each="guarantor : ${tenant.guarantors}">
+            <div class="card__head" style="margin: 26px 0 12px">
+                <h2 class="subtitle" style="margin: 0"
+                    th:with="guarantorName=${!#strings.isEmpty(guarantor.legalPersonName)} ? ${guarantor.legalPersonName} : ${#strings.trim((guarantor.firstName ?: '') + ' ' + (guarantor.lastName ?: ''))}">Documents du garant ·
+                    <span th:text="${#strings.isEmpty(guarantorName)} ? (${guarantorTypes[guarantor.typeGuarantor.name()]} ?: ${guarantor.typeGuarantor}) : ${guarantorName}">Marie Dupont</span>
+                    <small class="muted" th:unless="${#strings.isEmpty(guarantorName)}" th:text="${guarantorTypes[guarantor.typeGuarantor.name()]} ?: ${guarantor.typeGuarantor}">Personne physique</small></h2>
+                <form th:method="delete" th:action="@{/bo/tenant/delete/guarantor/{id}(id=${guarantor.id})}"
+                      data-confirm-title="Supprimer ce garant ?" data-confirm-label="Supprimer le garant" data-confirm-tone="danger"
+                      data-confirm="Le garant et tous ses documents seront supprimés du dossier.">
+                    <button type="submit" class="btn btn--danger-quiet btn--sm">
+                        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#trash-2"/></svg>Supprimer le garant</button>
+                </form>
+            </div>
+            <div class="docs">
+                <th:block th:each="document, iter : ${tenantService.getAllDocumentCategoriesGuarantor(guarantor)}">
+                    <article th:replace="~{bo/design/tenant-parts :: document(${document}, ${iter}, ${tenant.status})}"></article>
+                </th:block>
+            </div>
+        </th:block>
+
+        <!-- Dialogs of this tenant -->
+        <dialog class="dialog dialog--md" th:id="'target' + ${tenant.id}" th:aria-labelledby="'logs-title-' + ${tenant.id}">
+            <header class="dialog__head">
+                <h2 class="dialog__title" th:id="'logs-title-' + ${tenant.id}"
+                    th:text="'Historique · ' + (${#strings.isEmpty(tenant.fullName)} ? 'locataire' : ${tenant.fullName})">Historique</h2>
+                <button type="button" class="iconbtn" data-dialog-close aria-label="Fermer">
+                    <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#x"/></svg>
+                </button>
+            </header>
+            <div class="dialog__body" th:with="logs=${logser.getLogByTenantId(tenant.id)}">
+                <p class="dialog__empty" th:if="${#lists.isEmpty(logs)}">Aucun événement enregistré.</p>
+                <ol class="timeline">
+                    <li th:each="log : ${logs}">
+                        <b th:text="${log.title}">Dossier validé</b>
+                        <span th:if="${!#strings.isEmpty(log.subtitle)}" th:text="${log.subtitle}">par camille@dossierfacile.fr</span>
+                        <time th:text="${#temporals.format(log.creationDateTime, 'dd/MM/yyyy à HH:mm:ss')}">02/03/2026 à 10:12:03</time>
+                    </li>
+                </ol>
+            </div>
+        </dialog>
+
+        <dialog class="dialog dialog--md" th:id="'add-comment-' + ${tenant.id}" th:aria-labelledby="'comment-title-' + ${tenant.id}">
+            <form method="post" th:action="@{/bo/tenant/{id}/comment(id=${tenant.id})}">
+                <div class="dialog__body">
+                    <h2 class="dialog__title" th:id="'comment-title-' + ${tenant.id}">Précisions sur le traitement du dossier</h2>
+                    <p class="dialog__text">Ce commentaire reste entre opérateurs : le locataire ne le voit pas.</p>
+                    <div class="field">
+                        <label class="field__label" th:for="'comment-' + ${tenant.id}">Commentaire</label>
+                        <textarea class="textarea" name="comment" rows="6" th:id="'comment-' + ${tenant.id}" th:text="${tenant.operatorComment}"></textarea>
+                    </div>
+                </div>
+                <footer class="dialog__foot">
+                    <button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button>
+                    <button type="submit" class="btn btn--primary">Enregistrer</button>
+                </footer>
+            </form>
+        </dialog>
+
+        <dialog class="dialog dialog--sm" th:id="'dissociateCotenant' + ${tenant.id}" th:aria-labelledby="'dissociate-title-' + ${tenant.id}"
+                sec:authorize="hasRole('ROLE_SUPPORT')"
+                th:if="${tenant.tenantType.toString() == 'JOIN' and tenant.apartmentSharing.applicationType.toString() != 'ALONE'}">
+            <form method="post" th:action="@{/bo/tenant/dissociate/{id}(id=${tenant.id})}">
+                <div class="dialog__body">
+                    <h2 class="dialog__title" th:id="'dissociate-title-' + ${tenant.id}">Dissocier ce locataire ?</h2>
+                    <p class="dialog__text">Ce locataire devient indépendant, dans un nouveau dossier individuel.</p>
+                    <ul class="bullets">
+                        <li>Le PDF du dossier d’origine sera invalidé.</li>
+                        <li>Les accès partenaires de ce locataire seront révoqués.</li>
+                        <li>Un webhook partenaire DISSOCIATED_ACCOUNT sera envoyé.</li>
+                        <li>Un e-mail d’information sera envoyé au locataire dissocié.</li>
+                    </ul>
+                </div>
+                <footer class="dialog__foot">
+                    <button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button>
+                    <button type="submit" class="btn btn--primary">Dissocier</button>
+                </footer>
+            </form>
+        </dialog>
+    </section>
+
+    <!-- ============ Messages, loaded when the tab is opened ============ -->
+    <section role="tabpanel" th:each="tenant : ${tenants}" th:id="'panel-tenant-message' + ${tenant.id}"
+             th:aria-labelledby="'tab-tenant-message' + ${tenant.id}" tabindex="0" hidden
+             th:data-load="@{/bo/message/tenant/{id}(id=${tenant.id})}">
+        <p class="loading">Chargement des messages…</p>
+    </section>
+
+    <dialog class="dialog dialog--sm" id="delete-file" aria-labelledby="delete-file-title">
+        <form th:method="delete" th:action="@{/bo/tenant/delete/file/0}" data-done="Fichier supprimé">
+            <div class="dialog__body">
+                <h2 class="dialog__title" id="delete-file-title">Supprimer ce fichier ?</h2>
+                <p class="dialog__text" data-file-name>fichier.pdf</p>
+                <div class="dialog__preview">
+                    <img alt="Aperçu du fichier"/>
+                    <span data-no-preview hidden>Aucun aperçu disponible pour ce fichier.</span>
+                </div>
+            </div>
+            <footer class="dialog__foot">
+                <button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button>
+                <button type="submit" class="btn btn--danger">Supprimer</button>
+            </footer>
+        </form>
+    </dialog>
+</main>
+
+<th:block th:replace="~{bo/design/layout :: foot}"/>
+</body>
+</html>

@@ -4,6 +4,8 @@ import org.jsoup.Jsoup;
 import org.jsoup.parser.Parser;
 import org.jsoup.safety.Safelist;
 
+import java.util.stream.Collectors;
+
 public class XssSanitizer {
 
     private XssSanitizer() {
@@ -27,6 +29,14 @@ public class XssSanitizer {
                 .replace("&#39;", "'")
                 .replace("&quot;", "\"")
                 .replace("&apos;", "'");
+    }
+
+    // Same cleaning as sanitize, line by line: Jsoup would otherwise turn every line break into a space
+    public static String sanitizeKeepingLineBreaks(String value) {
+        if (value == null) {
+            return null;
+        }
+        return value.lines().map(XssSanitizer::sanitize).collect(Collectors.joining("\n")).strip();
     }
 
     public static String cleanHtml(String value) {

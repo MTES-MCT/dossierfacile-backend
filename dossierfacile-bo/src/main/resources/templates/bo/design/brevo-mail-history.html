@@ -1,0 +1,44 @@
+<section th:fragment="brevo-history" class="glass card" xmlns:th="http://www.thymeleaf.org" aria-label="E-mails envoyés">
+    <div class="card__head">
+        <h2 class="card__title"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#mail"/></svg>E-mails envoyés au locataire</h2>
+        <span class="card__hint">Les 25 derniers e-mails, sur 90 jours</span>
+    </div>
+    <p class="card__hint">Adresse du locataire :
+        <b th:text="${tenant.email != null && !tenant.email.isBlank() ? tenant.email : 'non renseignée'}">jean@example.fr</b></p>
+
+    <p class="flash flash--warn" th:if="${brevoHistory != null && brevoHistory.error}">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#triangle-alert"/></svg>
+        <span th:text="${brevoHistory.errorMessage}">Historique d’envoi des e-mails indisponible pour le moment.</span>
+    </p>
+    <div class="empty" th:if="${brevoHistory != null && !brevoHistory.error && brevoHistory.empty}">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#mail"/></svg>
+        <b>Aucun e-mail envoyé sur les 90 derniers jours</b>
+    </div>
+
+    <div class="table-wrap" th:if="${brevoHistory != null && !brevoHistory.error && !brevoHistory.empty}">
+        <table class="table">
+            <thead>
+            <tr>
+                <th scope="col">Envoyé le</th>
+                <th scope="col">Objet</th>
+                <th scope="col">Expéditeur</th>
+                <th scope="col">Dernier statut</th>
+                <th scope="col">Le</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="mail : ${brevoHistory.items}" th:with="event=${#strings.toLowerCase(mail.lastEventType ?: '')}">
+                <td class="nowrap" th:text="${mail.sentAt != null ? #temporals.format(mail.sentAt, 'dd/MM/yyyy HH:mm') : '—'}">02/03/2026 10:12</td>
+                <td class="table__main" th:text="${mail.subject}">Votre dossier est validé</td>
+                <td th:text="${mail.fromEmail}">contact@dossierfacile.fr</td>
+                <td>
+                    <span class="badge"
+                          th:classappend="${event == 'délivré'} ? 'badge--ok' : (${event == 'ouvert' or event == 'cliqué'} ? 'badge--info' : (${event == 'différé'} ? 'badge--warn' : (${event == 'rebond dur' or event == 'rebond léger' or event == 'invalide' or event == 'bloqué' or event == 'spam' or event == 'erreur'} ? 'badge--ko' : '')))"
+                          th:text="${mail.lastEventType}">délivré</span>
+                </td>
+                <td class="nowrap" th:text="${mail.lastEventAt != null ? #temporals.format(mail.lastEventAt, 'dd/MM/yyyy HH:mm') : '—'}">02/03/2026 10:13</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</section>

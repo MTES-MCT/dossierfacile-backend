@@ -39,7 +39,7 @@
 
         <div th:if="${!operatorComment.isEmpty()}" class="operator-comment-box">
             <p class="mb-1 operator-comment-label">⚠️ Commentaire opérateur :</p>
-            <p class="mb-0" th:each="paragraph : ${operatorComment}" th:text="${paragraph}"></p>
+            <p class="mb-0" th:text="${#strings.listJoin(operatorComment, ' ')}"></p>
         </div>
     </div>
     <div style="padding-top: 10px" class="container-fluid overflow-auto class-message-link"

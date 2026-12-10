@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: head('Recherche « ' + ${email} + ' »')}"/>
+</head>
+<body class="page-inner" th:with="searchTerm=${email}">
+
+<a class="skip-link" href="#main">Aller au contenu</a>
+<nav th:replace="~{bo/design/layout :: appnav('')}"></nav>
+
+<main class="page page--wide" id="main">
+    <p class="flash" th:if="${message}" th:classappend="${alertClass != null and #strings.contains(alertClass, 'danger')} ? 'flash--ko' : 'flash--ok'" role="status">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#info"/></svg>
+        <span th:text="${message}">Message</span>
+    </p>
+
+    <header class="page-head">
+        <div class="page-head__text">
+            <p class="crumbs"><a th:href="@{/bo}"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-left"/></svg>Accueil</a></p>
+            <h1 class="page-title">
+                <span th:text="${tenants.totalElements}">12</span>
+                <span th:text="${tenants.totalElements > 1} ? 'locataires trouvés' : 'locataire trouvé'">locataires trouvés</span>
+            </h1>
+            <p class="page-lede">Recherche de « <b th:text="${email}">dupont</b> »</p>
+        </div>
+    </header>
+
+    <section class="glass card" aria-label="Résultats de la recherche">
+        <div class="empty" th:if="${tenants.isEmpty()}">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#file-search"/></svg>
+            <b>Aucun locataire ne correspond</b>
+            <p>Essayez avec l’adresse e-mail complète, un nom ou l’identifiant du locataire.</p>
+        </div>
+        <div class="table-wrap" th:unless="${tenants.isEmpty()}" th:data-highlight-term="${email}">
+            <table class="table table--top">
+                <thead>
+                <tr>
+                    <th scope="col">Locataire</th>
+                    <th scope="col">E-mail</th>
+                    <th scope="col">Statut</th>
+                    <th scope="col">Garants</th>
+                    <th scope="col">Compte créé le</th>
+                    <th scope="col" class="num">Id</th>
+                    <th scope="col"><span class="sr-only">Ouvrir</span></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="tenant : ${tenants}">
+                    <td class="table__main">
+                        <span data-highlight th:text="${tenant.firstName}">Jean</span>
+                        <span data-highlight th:text="${tenant.lastName}">Dupont</span>
+                        <span class="muted" th:if="${#strings.isEmpty(tenant.firstName) and #strings.isEmpty(tenant.lastName)}">Nom non renseigné</span>
+                    </td>
+                    <td data-highlight th:text="${tenant.email}">jean@example.fr</td>
+                    <td><span th:replace="~{bo/design/parts :: status(${tenant.status})}"></span></td>
+                    <td>
+                        <span class="table__sub" th:each="guarantor : ${tenant.guarantors}"
+                              th:if="${!#strings.isEmpty(guarantor.email)}" th:text="${guarantor.email}">garant@example.fr</span>
+                    </td>
+                    <td class="nowrap" th:text="${tenant.creationDateTime != null} ? ${#temporals.format(tenant.creationDateTime, 'dd/MM/yyyy')} : '—'">02/03/2025</td>
+                    <td class="num mono" th:text="${tenant.id}">698</td>
+                    <td class="actions">
+                        <a class="btn btn--secondary btn--sm" th:href="@{/bo/tenant/{id}(id=${tenant.id})}">
+                            Voir le compte
+                            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-right"/></svg>
+                        </a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <th:block th:with="listUrl=@{/bo/searchTenant(email=${email})}">
+            <nav th:replace="~{bo/design/pager :: pager(${tenants}, ${listUrl + '&page='}, ${paginationMaxPages})}"></nav>
+        </th:block>
+    </section>
+</main>
+
+<th:block th:replace="~{bo/design/layout :: foot}"/>
+</body>
+</html>

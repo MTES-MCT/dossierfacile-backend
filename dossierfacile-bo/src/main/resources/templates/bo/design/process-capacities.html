@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: head('Capacités de traitement')}"/>
+</head>
+<body class="page-inner">
+
+<a class="skip-link" href="#main">Aller au contenu</a>
+<nav th:replace="~{bo/design/layout :: appnav('tools')}"></nav>
+
+<main class="page page--wide" id="main">
+    <header class="page-head">
+        <div class="page-head__text">
+            <p class="crumbs"><a th:href="@{/bo}"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-left"/></svg>Accueil</a></p>
+            <h1 class="page-title">Capacités de traitement</h1>
+            <p class="page-lede">Le nombre de dossiers que l’équipe peut traiter chaque jour.</p>
+        </div>
+    </header>
+
+    <p class="flash flash--ok" role="status" th:if="${lotterySuccessMessage}">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#circle-check"/></svg><span th:text="${lotterySuccessMessage}"></span></p>
+    <p class="flash flash--warn" role="status" th:if="${lotteryWarningMessage}">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#triangle-alert"/></svg><span th:text="${lotteryWarningMessage}"></span></p>
+    <p class="flash flash--ko" role="alert" th:if="${lotteryErrorMessage}">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#circle-x"/></svg><span th:text="${lotteryErrorMessage}"></span></p>
+    <p class="flash" role="status" th:if="${lotteryNotifiedMessage}">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#info"/></svg><span th:text="${lotteryNotifiedMessage}"></span></p>
+
+    <div th:class="${lotteryFlagActive} ? 'cols cols--aside' : 'stack'">
+        <section class="glass card" aria-labelledby="capacities-title">
+            <form th:object="${processCapacitiesDTO}" method="post" th:action="@{/bo/admin/process/capacities}">
+                <div class="card__head">
+                    <h2 class="card__title" id="capacities-title">Les prochains jours</h2>
+                    <button type="submit" class="btn btn--primary">Enregistrer</button>
+                </div>
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                        <tr>
+                            <th scope="col">Jour</th>
+                            <th scope="col">Capacité journalière</th>
+                            <!-- TODO(lottery-bypass): drop the bypass column once every dossier goes through the lottery -->
+                            <th scope="col" class="num" th:if="${lotteryFlagActive}">Bypass estimé</th>
+                            <th scope="col" class="num" th:if="${lotteryFlagActive}">Places disponibles</th>
+                            <th scope="col" class="num" th:if="${lotteryFlagActive}">Demandes</th>
+                            <th scope="col" class="num" th:if="${lotteryFlagActive}">Gagnants</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="processCapacity, it : ${processCapacitiesDTO.list}"
+                            th:with="draw=${lotteryFlagActive ? lotteryDraws[it.index] : null}, weekDay=${processCapacity.date.dayOfWeek.value}"
+                            th:classappend="(${processCapacity.date.equals(T(java.time.LocalDate).now())} ? 'is-today ' : '') + (${weekDay > 5} ? 'is-weekend' : '')">
+                            <td>
+                                <input type="hidden" th:field="*{list[__${it.index}__].id}"/>
+                                <input type="hidden" th:field="*{list[__${it.index}__].date}"/>
+                                <label th:for="'capacity-' + ${it.index}">
+                                    <span class="table__main" th:text="${#strings.capitalize(#temporals.format(processCapacity.date, 'EEEE d MMMM', new java.util.Locale('fr')))}">Jeudi 10 décembre</span>
+                                    <span class="badge badge--info" style="margin-left: 8px" th:if="${processCapacity.date.equals(T(java.time.LocalDate).now())}">Aujourd’hui</span>
+                                </label>
+                            </td>
+                            <td>
+                                <input type="number" class="input input--sm input--num" min="0" placeholder="—"
+                                       th:id="'capacity-' + ${it.index}" th:field="*{list[__${it.index}__].dailyCount}"/>
+                            </td>
+                            <td class="num" th:if="${lotteryFlagActive}" th:text="${draw != null ? draw.bypassCount : '—'}">12</td>
+                            <td class="num" th:if="${lotteryFlagActive}"
+                                th:title="${draw != null and draw.availableSlots < 0 ? 'Le bypass dépasse la capacité de ' + (-draw.availableSlots) : null}"
+                                th:text="${draw != null ? T(java.lang.Math).max(0, draw.availableSlots) : '—'}">88</td>
+                            <td class="num" th:if="${lotteryFlagActive}" th:text="${draw != null ? draw.ticketCount : '—'}">140</td>
+                            <td class="num" th:if="${lotteryFlagActive}" th:text="${draw != null ? draw.drawnCount : '—'}">88</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="form__actions" style="margin-top: 14px">
+                    <button type="submit" class="btn btn--primary">Enregistrer</button>
+                </div>
+            </form>
+        </section>
+
+        <div class="stack" th:if="${lotteryFlagActive}">
+            <!-- Manual re-run of today's draw (ADMIN): useful when the midnight job did not run. Idempotent. -->
+            <section class="glass card" aria-labelledby="draw-title" sec:authorize="hasRole('ADMIN')">
+                <div class="card__head"><h2 class="card__title" id="draw-title">
+                    <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#ticket"/></svg>Tirage au sort du jour</h2></div>
+                <p class="card__hint" th:if="${lotteryDrawAllowed and todayLotteryDraw == null}">
+                    Aucun tirage n’a encore eu lieu aujourd’hui. Vérifiez que la capacité du jour est saisie et enregistrée,
+                    puis lancez le tirage.
+                </p>
+                <p class="card__hint" th:if="${todayLotteryDraw != null}">
+                    Le <span th:if="${lotteryDrawAllowed}">dernier</span> tirage du jour a été exécuté à
+                    <b th:text="${#temporals.format(todayLotteryDraw.createdAt, 'HH')} + 'h' + ${#temporals.format(todayLotteryDraw.createdAt, 'mm')}">00h05</b> :
+                    <b th:text="${todayLotteryDraw.drawnCount}">88</b> dossiers tirés
+                    sur <span th:text="${todayLotteryDraw.ticketCount}">140</span> tickets
+                    (<span th:text="${T(java.lang.Math).max(0, todayLotteryDraw.availableSlots)}">88</span> places disponibles
+                    pour une capacité de <span th:text="${todayLotteryDraw.dailyCount}">100</span>
+                    et un bypass de <span th:text="${todayLotteryDraw.bypassCount}">12</span>).
+                    <span th:unless="${lotteryDrawAllowed}">Il ne peut pas être rejoué.</span>
+                </p>
+                <form th:if="${lotteryDrawAllowed}" method="post" th:action="@{/bo/admin/process/lottery-draw}"
+                      data-confirm-title="Lancer le tirage au sort du jour ?" data-confirm-label="Lancer le tirage"
+                      data-confirm="Les dossiers tirés passent dans la file de traitement.">
+                    <button type="submit" class="btn btn--secondary">
+                        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#ticket"/></svg>Lancer le tirage du jour</button>
+                </form>
+            </section>
+
+            <section class="glass card" aria-labelledby="legend-title">
+                <div class="card__head"><h2 class="card__title" id="legend-title">Lire le tableau</h2></div>
+                <dl class="legend">
+                    <div><dt>Capacité journalière</dt><dd>Charge opérateur totale visée pour le jour (tirés + bypass). À saisir et enregistrer avant le tirage.</dd></div>
+                    <div><dt>Bypass estimé</dt><dd>Dossiers entrés en file la veille sans passer par le tirage (liaison partenaire, couple ou colocation, hors déploiement). Déduit de la capacité.</dd></div>
+                    <div><dt>Places disponibles</dt><dd>Capacité − bypass : nombre maximal de tickets tirés. À 0, aucun tirage et les tickets restent en attente ; augmentez la capacité au-delà du bypass.</dd></div>
+                    <div><dt>Demandes</dt><dd>Demandes de vérification en attente sur un dossier complet, seul et sans partenaire au moment du tirage.</dd></div>
+                    <div><dt>Gagnants</dt><dd>Tickets tirés au sort : les dossiers correspondants sont passés en file de traitement.</dd></div>
+                </dl>
+            </section>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{bo/design/layout :: foot}"/>
+</body>
+</html>
