@@ -84,7 +84,8 @@ public abstract class TenantMapper extends MasksCompletedStatusForPartner {
                 && dasStudentStatusEligibility != null && dasStudentStatusEligibility.isEligible(tenant));
     }
 
-    // The MESR statement summary, on the tenant's own PROFESSIONAL / STUDENT document only (one query per such document)
+    // The MESR statement summary, on PROFESSIONAL / STUDENT documents and for the tenant's own requests only, never for
+    // a partner (one query per such document)
     @AfterMapping
     protected void enrichWithDasStudentStatus(Document document, @MappingTarget DocumentModel documentModel, @Context UserApi userApi) {
         if (!isTenantOwnRequest(userApi) || dasStudentStatusRepository == null || document.getId() == null

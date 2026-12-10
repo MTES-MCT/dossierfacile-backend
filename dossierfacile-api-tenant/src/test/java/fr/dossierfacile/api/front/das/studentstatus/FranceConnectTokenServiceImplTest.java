@@ -59,7 +59,7 @@ class FranceConnectTokenServiceImplTest {
     }
 
     @Test
-    void expiredTokenIsRejectedWithoutCallingApiParticulier() throws Exception {
+    void expiredStoredTokenIsRejected() throws Exception {
         answer(200, "{\"access_token\":\"fc-abc\",\"accessTokenExpiration\":" + (NOW.getEpochSecond() - 1) + "}");
 
         assertThatThrownBy(() -> service.getFranceConnectAccessToken("user-jwt"))

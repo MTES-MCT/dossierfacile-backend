@@ -9,6 +9,11 @@ document relu par un opérateur. Hors périmètre : garant, couple/colocation, a
 éligible, voir `TenantAutoValidationServiceImpl`), partenaires (rien de nouveau dans l'API DFC), QR code de
 vérification. Activation par le feature flag `das-student-status`.
 
+Le relevé est retiré quand le locataire sort de ce périmètre : passage en `THIRD_PARTY` (étape Names) ou en couple ou
+colocation (étape Application), voir `DasStudentStatusRemoval`. Le locataire peut aussi le retirer lui-même par
+`DELETE /api/register/documentProfessional/dasStudentStatus`. Dans les deux cas le document est supprimé s'il n'a
+aucun fichier déposé. Sinon il repasse `TO_PROCESS` et son PDF est régénéré sans le relevé.
+
 Ce que voient les partenaires : le PDF du document et le dossier PDF complet, qui contiennent le relevé, comme pour
 tout document. Jamais les données brutes.
 
@@ -20,7 +25,7 @@ tenantv3 ◀── JWT ── Keycloak ◀── access_token FC (60 s, storeTok
 tenantv3 ──POST /api/register/documentProfessional/dasStudentStatus (Bearer JWT)──▶ api-tenant
 api-tenant ──GET /realms/dossier-facile/broker/oidc/token (Bearer JWT, 5 s)──▶ Keycloak ──▶ access_token FC
 api-tenant ──GET {base}/v3/mesri/statut_etudiant/france_connect?recipient=SIRET (Bearer FC, 15 s)──▶ API Particulier ──▶ MESR
-api-tenant (transaction) : document STUDENT via saveStepRegister → ligne das_student_status (chiffrée)
+api-tenant (transaction, locataire relu et verrouillé) : document STUDENT via saveStepRegister → ligne das_student_status (chiffrée)
                            → queue_message QUEUE_DOCUMENT_WATERMARK_PDF → TenantLog DAS_STUDENT_STATUS_FETCHED
 pdf-generator (20 s plus tard) : relevé HTML → PDF, seul ou devant les fichiers déposés → watermarkFile du document
 ```
@@ -44,7 +49,9 @@ complète, droits payés). Le champ dépend du scope `mesri_admission_inscrit` e
 
 ## Journalisation (`tenant_log`)
 
-Chaque tentative laisse une ligne dans `tenant_log`, exportée vers la base analytics par le task-scheduler.
+Chaque tentative qui passe le contrôle d'éligibilité laisse une ligne dans `tenant_log`, exportée vers la base
+analytics par le task-scheduler. Un refus d'éligibilité à l'entrée (403) n'en laisse pas. Le même refus après les
+appels externes, quand le locataire est sorti du périmètre entre-temps, est tracé en `DAS_STUDENT_STATUS_FAILED`.
 
 | `log_type` | `log_details` |
 |---|---|
@@ -59,9 +66,9 @@ Codes HTTP renvoyés au front :
 | 200 | relevé stocké, `DasStudentStatusFetchModel` | |
 | 403 | non éligible (flag, FranceConnect, `THIRD_PARTY`, dossier non `ALONE`) | `DasStudentStatusNotEligibleException` |
 | 404 | étudiant inconnu du MESR (code API `25003`) ; sur `DELETE`, aucun relevé à retirer | `StudentUnknownToMesrException`, `DasStudentStatusNotFoundException` |
-| 409 | jeton FC absent, expiré ou refusé (code API `51502`, Keycloak 403) : relancer FranceConnect | `FranceConnectTokenUnavailableException` |
+| 409 | jeton FC absent, expiré ou refusé par API Particulier (code `51502`), ou Keycloak qui ne le remet pas (403, autre erreur, injoignable) : relancer FranceConnect | `FranceConnectTokenUnavailableException` |
 | 422 | 200 sans aucune admission | `NoAdmissionException` |
-| 502 | autre réponse ou erreur réseau API Particulier | `ApiParticulierException` |
+| 502 | autre réponse, dont un 404 sans le code `25003`, ou erreur réseau API Particulier | `ApiParticulierException` |
 | 504 | Keycloak (5 s) ou API Particulier (`api-particulier.timeout-seconds`) sans réponse, ou 504 d'API Particulier (MESR trop lent) | `DasStudentStatusTimeoutException` |
 
 401 est volontairement évité : l'intercepteur axios du front le traite comme une session perdue.
@@ -81,13 +88,16 @@ keycloak.server.url / keycloak.server.realm                        # déjà pré
 Générer la clé : `openssl rand -base64 32`. Elle doit être identique sur api-tenant et pdf-generator ; en local,
 `application-dev.properties` des deux modules.
 
-Feature flag DB : `das-student-status`, inactif par défaut sur un environnement neuf, à activer dans le BO. La
-migration `20261209000000-add-das-student-status.xml` crée le flag et la table `das_student_status`.
+Feature flag DB : `das-student-status`. La migration `20261209000000-add-das-student-status.xml`
 
 Keycloak (console admin, non exporté) :
 
 - IdP `oidc` → `defaultScope` += `mesri_identite mesri_admissions mesri_admission_inscrit
   mesri_admission_regime_formation mesri_admission_commune_etudes mesri_admission_etablissement_etudes`.
-- Rôle client `broker` / `read-token` dans `default-roles-dossier-facile` (l'utilisateur doit l'avoir).
-- Le client Keycloak du front doit porter ce rôle dans son scope (`fullScopeAllowed` ou scope mapping),
-  sinon `/broker/oidc/token` répond 403 « Client not authorized to retrieve tokens ».
+- Mapper « Hardcoded Role » (`oidc-hardcoded-role-mapper`, rôle `broker.read-token`) sur le client Keycloak du
+  front, et sur lui seul (`dossier-facile-frontend`, `dossier-facile-frontend-localhost` en local). Keycloak ne
+  remet le jeton FranceConnect sur `/broker/oidc/token` qu'à un jeton qui porte ce rôle. Sans le mapper, il
+  répond 403 « Client not authorized to retrieve tokens ».
+- Ne pas donner `read-token` aux utilisateurs, ni dans les rôles par défaut du realm ni à la main. Les clients
+  partenaires sont en `fullScopeAllowed`, leurs jetons recopient tous les rôles de l'utilisateur : un partenaire
+  pourrait alors récupérer le jeton FranceConnect et interroger API Particulier à la place du locataire.

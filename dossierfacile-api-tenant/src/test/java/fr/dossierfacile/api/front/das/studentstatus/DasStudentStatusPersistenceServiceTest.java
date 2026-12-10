@@ -1,25 +1,22 @@
 package fr.dossierfacile.api.front.das.studentstatus;
 
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import fr.dossierfacile.api.front.amqp.Producer;
 import fr.dossierfacile.api.front.mapper.TenantMapper;
 import fr.dossierfacile.api.front.model.tenant.TenantModel;
 import fr.dossierfacile.api.front.register.enums.StepRegister;
 import fr.dossierfacile.api.front.register.form.tenant.DocumentProfessionalForm;
 import fr.dossierfacile.api.front.repository.DocumentRepository;
-import fr.dossierfacile.api.front.service.interfaces.DocumentService;
 import fr.dossierfacile.api.front.service.interfaces.TenantService;
 import fr.dossierfacile.common.entity.Document;
-import fr.dossierfacile.common.entity.File;
 import fr.dossierfacile.common.entity.DasStudentStatus;
 import fr.dossierfacile.common.entity.Tenant;
 import fr.dossierfacile.common.enums.DocumentCategory;
-import fr.dossierfacile.common.enums.DocumentStatus;
 import fr.dossierfacile.common.enums.DocumentSubCategory;
 import fr.dossierfacile.common.model.das.DasStudentStatusData;
 import fr.dossierfacile.common.repository.DasStudentStatusRepository;
 import fr.dossierfacile.common.repository.TenantCommonRepository;
-import fr.dossierfacile.common.service.interfaces.LogService;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,6 +34,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -52,17 +51,17 @@ class DasStudentStatusPersistenceServiceTest {
     @Mock
     private DasStudentStatusRepository dasStudentStatusRepository;
     @Mock
-    private DocumentService documentService;
-    @Mock
-    private LogService logService;
-    @Mock
     private TenantCommonRepository tenantRepository;
     @Mock
-    private Producer producer;
+    private DasStudentStatusRemoval dasStudentStatusRemoval;
     @Mock
     private DasStudentStatusLogService dasStudentStatusLogService;
     @Mock
     private TenantMapper tenantMapper;
+    @Mock
+    private DasStudentStatusEligibility eligibility;
+    @Mock
+    private EntityManager entityManager;
 
     @InjectMocks
     private DasStudentStatusPersistenceService service;
@@ -85,11 +84,47 @@ class DasStudentStatusPersistenceServiceTest {
         document = Document.builder().id(7L).tenant(tenant).documentCategory(DocumentCategory.PROFESSIONAL)
                 .documentSubCategory(DocumentSubCategory.STUDENT).files(new ArrayList<>()).build();
         lenient().when(tenantMapper.toTenantModel(tenant, null)).thenReturn(mapped);
+        // Open-in-view: the tenant of the request is still managed when the save starts
+        lenient().when(entityManager.contains(tenant)).thenReturn(true);
     }
 
-    // The register step, mocked here, queues the document PDF
     @Test
-    void saveOnANewDocumentCreatesTheRowWithoutQueuingThePdfAgain() {
+    void saveReadsTheTenantAgainUnderALockBeforeWriting() {
+        when(documentRepository.findFirstByDocumentCategoryAndTenant(DocumentCategory.PROFESSIONAL, tenant)).thenReturn(Optional.of(document));
+
+        service.save(tenant, response, token, retrievedAt);
+
+        var order = inOrder(entityManager, eligibility, tenantService);
+        order.verify(entityManager).refresh(tenant, LockModeType.PESSIMISTIC_WRITE);
+        order.verify(eligibility).check(tenant);
+        order.verify(tenantService).saveStepRegister(eq(tenant), any(), eq(StepRegister.DOCUMENT_PROFESSIONAL));
+    }
+
+    @Test
+    void saveLoadsADetachedTenantUnderALock() {
+        Tenant detached = Tenant.builder().id(42L).build();
+        when(entityManager.contains(detached)).thenReturn(false);
+        when(entityManager.find(Tenant.class, 42L, LockModeType.PESSIMISTIC_WRITE)).thenReturn(tenant);
+        when(documentRepository.findFirstByDocumentCategoryAndTenant(DocumentCategory.PROFESSIONAL, tenant)).thenReturn(Optional.of(document));
+
+        TenantModel result = service.save(detached, response, token, retrievedAt);
+
+        assertThat(result).isSameAs(mapped);
+        verify(tenantService).saveStepRegister(eq(tenant), any(), eq(StepRegister.DOCUMENT_PROFESSIONAL));
+    }
+
+    @Test
+    void saveStopsWhenTheTenantLeftTheScopeDuringTheExternalCalls() {
+        doThrow(new DasStudentStatusNotEligibleException("third party")).when(eligibility).check(tenant);
+
+        assertThatThrownBy(() -> service.save(tenant, response, token, retrievedAt))
+                .isInstanceOf(DasStudentStatusNotEligibleException.class);
+        verify(tenantService, never()).saveStepRegister(any(), any(), any());
+        verify(dasStudentStatusRepository, never()).save(any());
+    }
+
+    @Test
+    void saveOnANewDocumentCreatesTheRow() {
         when(documentRepository.findFirstByDocumentCategoryAndTenant(DocumentCategory.PROFESSIONAL, tenant))
                 .thenReturn(Optional.of(document));
         when(dasStudentStatusRepository.findByDocumentId(7L)).thenReturn(Optional.empty());
@@ -112,12 +147,11 @@ class DasStudentStatusPersistenceServiceTest {
         assertThat(saved.getValue().getAdmissionCount()).isEqualTo(2);
         assertThat(saved.getValue().getData()).isSameAs(response.data());
         assertThat(saved.getValue().getRawResponse()).isSameAs(response.rawResponse());
-        verify(producer, never()).sendDocumentForPdfGeneration(any());
         verify(dasStudentStatusLogService).logSuccess(42L, response.data(), token);
     }
 
     @Test
-    void saveOnAnExistingDocumentReplacesTheRowWithoutQueuingThePdfAgain() {
+    void saveOnAnExistingDocumentReplacesTheRow() {
         DasStudentStatus existing = DasStudentStatus.builder().id(3L).document(document).retrievedAt(retrievedAt.minusDays(30)).build();
         when(documentRepository.findFirstByDocumentCategoryAndTenant(DocumentCategory.PROFESSIONAL, tenant)).thenReturn(Optional.of(document));
         when(dasStudentStatusRepository.findByDocumentId(7L)).thenReturn(Optional.of(existing));
@@ -128,11 +162,10 @@ class DasStudentStatusPersistenceServiceTest {
         assertThat(existing.getRetrievedAt()).isEqualTo(retrievedAt);
         assertThat(existing.getData()).isSameAs(response.data());
         assertThat(existing.getRawResponse()).isSameAs(response.rawResponse());
-        verify(producer, never()).sendDocumentForPdfGeneration(any());
     }
 
     @Test
-    void removeDeletesTheDocumentWhenNoFileIsLeft() {
+    void removeDelegatesToTheRemovalAndSavesTheTenant() {
         DasStudentStatus existing = DasStudentStatus.builder().id(3L).document(document).build();
         when(documentRepository.findFirstByDocumentCategoryAndTenant(DocumentCategory.PROFESSIONAL, tenant)).thenReturn(Optional.of(document));
         when(dasStudentStatusRepository.findByDocumentId(7L)).thenReturn(Optional.of(existing));
@@ -140,28 +173,9 @@ class DasStudentStatusPersistenceServiceTest {
         TenantModel result = service.remove(tenant);
 
         assertThat(result).isSameAs(mapped);
-        verify(dasStudentStatusRepository).delete(existing);
-        verify(documentService).markDocumentAsEdited(document);
-        verify(logService).saveDocumentDeletedLog(document, tenant);
-        verify(documentService).delete(document);
-        verify(producer, never()).sendDocumentForPdfGeneration(any());
-        assertThat(tenant.getLastUpdateDate()).isNotNull();
-    }
-
-    @Test
-    void removeKeepsTheDocumentAndRebuildsItsPdfWhenFilesRemain() {
-        document.getFiles().add(File.builder().id(1L).document(document).build());
-        DasStudentStatus existing = DasStudentStatus.builder().id(3L).document(document).build();
-        when(documentRepository.findFirstByDocumentCategoryAndTenant(DocumentCategory.PROFESSIONAL, tenant)).thenReturn(Optional.of(document));
-        when(dasStudentStatusRepository.findByDocumentId(7L)).thenReturn(Optional.of(existing));
-
-        service.remove(tenant);
-
-        verify(dasStudentStatusRepository).delete(existing);
-        verify(documentService, never()).delete(any(Document.class));
-        verify(documentService).changeDocumentStatus(document, DocumentStatus.TO_PROCESS);
-        verify(producer).sendDocumentForPdfGeneration(document);
-        assertThat(tenant.getReadyForAutoValidation()).isFalse();
+        var order = inOrder(dasStudentStatusRemoval, tenantRepository);
+        order.verify(dasStudentStatusRemoval).remove(tenant, existing);
+        order.verify(tenantRepository).save(tenant);
     }
 
     @Test
@@ -170,6 +184,6 @@ class DasStudentStatusPersistenceServiceTest {
         when(dasStudentStatusRepository.findByDocumentId(7L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.remove(tenant)).isInstanceOf(DasStudentStatusNotFoundException.class);
-        verify(documentService, never()).delete(any(Document.class));
+        verify(dasStudentStatusRemoval, never()).remove(any(), any());
     }
 }

@@ -30,6 +30,8 @@ import java.util.List;
 public class ApiParticulierClientImpl implements ApiParticulierClient {
 
     static final String STUDENT_STATUS_PATH = "/v3/mesri/statut_etudiant/france_connect";
+    // The only 404 that means the MESR does not know the student
+    static final String STUDENT_NOT_FOUND_CODE = "25003";
 
     @Value("${api-particulier.base-url:}")
     private String baseUrl;
@@ -93,7 +95,10 @@ public class ApiParticulierClientImpl implements ApiParticulierClient {
         String message = "API Particulier error " + ApiParticulierErrorDescriber.describe(status, contentType, body, objectMapper);
         switch (status) {
             case 401 -> throw new FranceConnectTokenUnavailableException(message);
-            case 404 -> throw new StudentUnknownToMesrException(message);
+            // Any other 404, such as a wrong base URL or a gateway page, is a technical failure
+            case 404 -> throw hasErrorCode(body, STUDENT_NOT_FOUND_CODE)
+                    ? new StudentUnknownToMesrException(message)
+                    : new ApiParticulierException(message);
             // API Particulier answers 504 when the MESR itself does not answer in time
             case 504 -> throw new DasStudentStatusTimeoutException(message);
             default -> throw new ApiParticulierException(message);
@@ -112,6 +117,19 @@ public class ApiParticulierClientImpl implements ApiParticulierClient {
             throw new NoAdmissionException("No admission in " + answer);
         }
         return new ApiParticulierAnswer(sourceUrl, recipientSiret, new DasStudentStatusData(parseIdentity(root), admissions), root, answer);
+    }
+
+    private boolean hasErrorCode(String body, String code) {
+        JsonNode root = readJson(body);
+        if (root == null) {
+            return false;
+        }
+        for (JsonNode error : root.path("errors")) {
+            if (code.equals(error.path("code").asText(null))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private JsonNode readJson(String body) {

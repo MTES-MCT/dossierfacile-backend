@@ -142,6 +142,24 @@ class ApiParticulierClientImplTest {
     }
 
     @Test
+    void notFoundWithAnotherCodeIsBadGateway() throws Exception {
+        answer(404, "{\"errors\":[{\"code\":\"00000\",\"title\":\"Route inconnue\"}]}");
+
+        assertThatThrownBy(() -> client.fetchDasStudentStatus("fc-token"))
+                .isInstanceOf(ApiParticulierException.class)
+                .hasMessageContaining("code=00000");
+    }
+
+    @Test
+    void notFoundWithoutErrorEnvelopeIsBadGateway() throws Exception {
+        answer(404, "text/html", "<html>Not Found</html>");
+
+        assertThatThrownBy(() -> client.fetchDasStudentStatus("fc-token"))
+                .isInstanceOf(ApiParticulierException.class)
+                .hasMessageContaining("status=404");
+    }
+
+    @Test
     void serverErrorIsBadGateway() throws Exception {
         answer(500, "text/html", "<html>oops</html>");
 

@@ -29,6 +29,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 
 import java.io.ByteArrayInputStream;
+import java.io.FileNotFoundException;
+import java.io.InputStream;
 import java.util.List;
 import java.util.Optional;
 
@@ -103,10 +105,12 @@ class PdfGeneratorServiceImplDasStudentStatementTest {
 
     @Test
     void putsTheStatementBeforeTheUploadedFiles() throws Exception {
+        InputStream uploaded = new ByteArrayInputStream(new byte[0]);
+        InputStream statement = new ByteArrayInputStream(new byte[0]);
         when(fileRepository.findAllByDocumentId(1L)).thenReturn(List.of(pdfFile()));
-        when(fileStorageService.download(any())).thenReturn(new ByteArrayInputStream(new byte[0]));
+        when(fileStorageService.download(any())).thenReturn(uploaded);
         when(dasStudentStatusRepository.findByDocumentId(1L)).thenReturn(Optional.of(dasStudentStatus));
-        when(dasStudentStatementRenderer.render(dasStudentStatus, tenant)).thenReturn(new ByteArrayInputStream(new byte[0]));
+        when(dasStudentStatementRenderer.render(dasStudentStatus, tenant)).thenReturn(statement);
         when(boPdfDocumentTemplate.render(anyList())).thenReturn(new ByteArrayInputStream(new byte[0]));
 
         service.generateBOPdfDocument(1L);
@@ -114,7 +118,7 @@ class PdfGeneratorServiceImplDasStudentStatementTest {
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<FileInputStream>> captor = ArgumentCaptor.forClass(List.class);
         verify(boPdfDocumentTemplate).render(captor.capture());
-        assertThat(captor.getValue()).hasSize(2);
+        assertThat(captor.getValue()).extracting(FileInputStream::getInputStream).containsExactly(statement, uploaded);
         assertThat(captor.getValue().get(0).getMediaType()).isEqualTo(MediaType.APPLICATION_PDF);
     }
 
@@ -123,7 +127,9 @@ class PdfGeneratorServiceImplDasStudentStatementTest {
         when(fileRepository.findAllByDocumentId(1L)).thenReturn(List.of());
         when(dasStudentStatusRepository.findByDocumentId(1L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.generateBOPdfDocument(1L)).isInstanceOf(Exception.class);
+        assertThatThrownBy(() -> service.generateBOPdfDocument(1L))
+                .isInstanceOf(RuntimeException.class)
+                .hasCauseInstanceOf(FileNotFoundException.class);
         verify(dasStudentStatementRenderer, never()).render(any(), any());
     }
 

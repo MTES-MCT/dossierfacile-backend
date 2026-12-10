@@ -908,7 +908,7 @@ class TenantMapperTest {
         }
 
         @Test
-        void shouldExposeTheSummaryOnTheTenantOwnStudentDocument() {
+        void shouldExposeTheSummaryOfTheStudentDocumentToTheTenant() {
             callerIsPartnerClient(false);
             mapper.dasStudentStatusRepository = repositoryWithSummary();
 

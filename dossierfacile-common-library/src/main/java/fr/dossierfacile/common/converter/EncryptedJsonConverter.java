@@ -17,7 +17,8 @@ import java.util.Base64;
 
 /**
  * Serializes an attribute as JSON and stores it AES/GCM encrypted as {@code <keyId>:<iv base64>:<ciphertext base64>}.
- * The key id names the key the row was written with, so a key can be rotated by reading the prefix.
+ * The key id names the key the row was written with. The converter knows a single key and refuses a row written
+ * with another id.
  * <p>
  * Subclasses name the key property. Spring injects it, unit tests may set it as a System property, and the
  * environment variable is the last resort.

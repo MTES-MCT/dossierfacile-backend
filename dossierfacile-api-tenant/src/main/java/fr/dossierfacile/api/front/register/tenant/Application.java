@@ -1,6 +1,7 @@
 package fr.dossierfacile.api.front.register.tenant;
 
 import com.google.common.annotations.VisibleForTesting;
+import fr.dossierfacile.api.front.das.studentstatus.DasStudentStatusRemoval;
 import fr.dossierfacile.api.front.exception.CoTenantEmailAlreadyExistsException;
 import fr.dossierfacile.api.front.mapper.TenantMapper;
 import fr.dossierfacile.api.front.model.tenant.TenantModel;
@@ -52,6 +53,7 @@ public class Application implements SaveStep<ApplicationFormV2> {
     private final ClientAuthenticationFacade clientAuthenticationFacade;
     private final TenantStatusService tenantStatusService;
     private final LotteryTicketService lotteryTicketService;
+    private final DasStudentStatusRemoval dasStudentStatusRemoval;
 
     @Override
     @Transactional
@@ -151,6 +153,10 @@ public class Application implements SaveStep<ApplicationFormV2> {
                 retainedTenant.setValidationRequested(null);
                 // Leaving ALONE is an exit from the lottery scope
                 lotteryTicketService.cancelActiveTicket(retainedTenant);
+                // The MESR statement is only valid in an ALONE application
+                if (newApplicationType != ApplicationType.ALONE) {
+                    dasStudentStatusRemoval.removeIfPresent(retainedTenant);
+                }
             }
         });
         tenantRepository.saveAll(apartmentSharing.getTenants());
