@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Relevé de statut étudiant. What the MESR answered through API Particulier, rendered as the first pages of the
+     PROFESSIONAL / STUDENT document. Variables come from DasStudentStatementRenderer. -->
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Relevé de statut étudiant</title>
+    <meta name="subject" content="Statut étudiant transmis par le ministère de l'Enseignement supérieur et de la Recherche"/>
+    <meta name="author" content="DossierFacile"/>
+    <link rel="stylesheet" href="res:das-student-statement.css"/>
+</head>
+<body>
+    <div class="running-header">
+        <div class="margin-row layout-row">
+            <div class="cell" th:text="|Relevé de statut étudiant · ${holderName}|">Relevé de statut étudiant · Georges MOUSTAKI</div>
+            <div class="cell right" th:text="${retrievedDate}">20 octobre 2026</div>
+        </div>
+    </div>
+    <div class="running-footer">
+        <p class="footer-source" th:text="${sourceLine}">Source : API Particulier — Statut étudiant. Récupéré le 20/10/2026 à 14:32</p>
+        <div class="margin-row layout-row">
+            <div class="cell"><span class="page-number"></span></div>
+            <div class="cell right">www.dossierfacile.logement.gouv.fr</div>
+        </div>
+    </div>
+
+    <div class="top layout-row">
+        <div class="cell"><div th:replace="~{fragments :: brand('statement')}"></div></div>
+        <div class="cell retrieved">
+            <p class="retrieved-date" th:text="${retrievedDate}">20 octobre 2026</p>
+            <p class="retrieved-time" th:if="${retrievedTime != null}" th:text="|à ${retrievedTime} heure de Paris|">à 14:32 heure de Paris</p>
+        </div>
+    </div>
+
+    <h1>Relevé de statut étudiant</h1>
+    <p class="holder">Délivré à : <strong th:text="${holderName}">Georges MOUSTAKI</strong></p>
+    <p class="holder">Date de naissance : <strong th:text="${birthDate}">29/11/1992</strong></p>
+    <p class="note">Toutes les informations de ce relevé correspondent aux renseignements transmis par le ministère de
+        l'Enseignement supérieur et de la Recherche. Ces informations sont l'équivalent d'un certificat étudiant.</p>
+
+    <div class="summary layout-row">
+        <div class="cell"><h2 th:text="${admissionCountLabel}">3 inscriptions déclarées</h2></div>
+        <div class="cell summary-bound summary-start"><p class="summary-label">de</p><p><strong th:text="${periodStart}">septembre 2021</strong></p></div>
+        <div class="cell summary-bound summary-end"><p class="summary-label">à</p><p><strong th:text="${periodEnd}">août 2023</strong></p></div>
+    </div>
+
+    <ul class="admissions">
+        <li class="admission" th:each="a : ${admissions}">
+            <div class="establishment">
+                <p class="kicker">Établissement</p>
+                <p>Nom : <strong th:text="${a.establishmentName}">UNIVERSITE LYON 1</strong></p>
+                <p th:text="|Code UAI : ${a.uai}|">Code UAI : 0010010F</p>
+                <p th:text="|Commune (code INSEE) : ${a.communeCode}|">Commune (code INSEE) : 01053</p>
+        </div>
+            <div class="enrolment">
+                <p class="period"><strong th:text="${a.period}">Du 01/10/2022 au 30/06/2023</strong> <span th:class="'badge badge-' + ${a.statusClass}" th:text="${a.statusLabel}">Inscrit</span></p>
+                <p class="enrolment-title"><strong>Inscription</strong></p>
+                <p th:text="|Régime de formation : ${a.regimeLabel}|">Régime de formation : Formation continue</p>
+                <p th:text="|Code régime : ${a.regimeCode}|">Code régime : RF2</p>
+        </div>
+        </li>
+    </ul>
+
+</body>
+</html>

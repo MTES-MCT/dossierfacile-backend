@@ -58,3 +58,10 @@ document.ia.api.key=
 
 # Enable the dev-only Liquibase seeds (e.g. the DFC demo partner)
 spring.liquibase.contexts=dev
+
+# API Particulier public sandbox
+api-particulier.base-url=https://staging.particulier.api.gouv.fr
+api-particulier.recipient-siret=12006701200027
+
+# Encryption key of the "dossier a la source" data, shared with the pdf-generator. Generate one with: openssl rand -base64 32
+dossierfacile.das.encryption.key=

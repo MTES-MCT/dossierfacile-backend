@@ -7,6 +7,7 @@ import fr.dossierfacile.api.pdfgenerator.service.templates.ApartmentSharingPdfDo
 import fr.dossierfacile.api.pdfgenerator.service.templates.BOIdentificationPdfDocumentTemplate;
 import fr.dossierfacile.api.pdfgenerator.service.templates.BOPdfDocumentTemplate;
 import fr.dossierfacile.api.pdfgenerator.service.templates.EmptyBOPdfDocumentTemplate;
+import fr.dossierfacile.api.pdfgenerator.service.templates.dasstudentstatement.DasStudentStatementRenderer;
 import fr.dossierfacile.common.entity.Document;
 import fr.dossierfacile.common.entity.File;
 import fr.dossierfacile.common.entity.Guarantor;
@@ -15,6 +16,7 @@ import fr.dossierfacile.common.entity.Tenant;
 import fr.dossierfacile.common.enums.DocumentCategory;
 import fr.dossierfacile.common.enums.DocumentSubCategory;
 import fr.dossierfacile.common.repository.StorageFileRepository;
+import fr.dossierfacile.common.repository.DasStudentStatusRepository;
 import fr.dossierfacile.common.repository.WatermarkDocumentRepository;
 import fr.dossierfacile.common.service.interfaces.EncryptionKeyService;
 import fr.dossierfacile.common.service.interfaces.FileStorageService;
@@ -62,6 +64,10 @@ class PdfGeneratorServiceImplOtherResidencyTest {
     private EncryptionKeyService encryptionKeyService;
     @Mock
     private DocumentRepository documentRepository;
+    @Mock
+    private DasStudentStatusRepository dasStudentStatusRepository;
+    @Mock
+    private DasStudentStatementRenderer dasStudentStatementRenderer;
 
     private PdfGeneratorServiceImpl service;
 
@@ -69,7 +75,7 @@ class PdfGeneratorServiceImplOtherResidencyTest {
     void setUp() throws Exception {
         service = new PdfGeneratorServiceImpl(fileRepository, fileStorageService, watermarkDocumentRepository, storageFileRepository,
                 emptyBOPdfDocumentTemplate, boPdfDocumentTemplate, identificationPdfDocumentTemplate, apartmentSharingPdfDocumentTemplate,
-                pdfFileGenerationService, encryptionKeyService, documentRepository);
+                pdfFileGenerationService, encryptionKeyService, documentRepository, dasStudentStatusRepository, dasStudentStatementRenderer);
         when(fileStorageService.upload(any(), any())).thenAnswer(i -> i.getArguments()[1]);
     }
 

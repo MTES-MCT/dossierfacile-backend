@@ -211,3 +211,31 @@ html[data-fr-theme="dark"] .doc-analysis-rules__table td {
 html[data-fr-theme="dark"] .doc-analysis-rules__status--passed { color: #6ee7a0; }
 html[data-fr-theme="dark"] .doc-analysis-rules__status--failed { color: #ff8a8a; }
 html[data-fr-theme="dark"] .doc-analysis-rules__status--inconclusive { color: #f5a623; }
+
+/* Document opening with the student status statement built from the MESR data (fetched through FranceConnect) */
+.mesr-source {
+    background-color: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.mesr-source__badge {
+    align-self: flex-start;
+    background-color: #e8edff;
+    color: #0063cb;
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+.mesr-source__text {
+    font-size: 13px;
+    color: #000;
+}
+html[data-fr-theme="dark"] .mesr-source {
+    background-color: #1e1e1e;
+}
+html[data-fr-theme="dark"] .mesr-source__text {
+    color: #ddd;
+}

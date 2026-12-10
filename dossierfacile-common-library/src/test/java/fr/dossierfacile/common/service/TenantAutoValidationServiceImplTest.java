@@ -91,6 +91,18 @@ class TenantAutoValidationServiceImplTest {
         assertFalse(eligible);
     }
 
+    // The MESR student status statement is a "dossier à la source" but still goes through an operator
+    @Test
+    @DisplayName("Should return false for the PROFESSIONAL / STUDENT document carrying the MESR statement")
+    void isEligibleForAutoValidation_studentStatus_returnsFalse() {
+        Document document = Document.builder()
+                .documentCategory(DocumentCategory.PROFESSIONAL)
+                .documentSubCategory(DocumentSubCategory.STUDENT)
+                .build();
+
+        assertFalse(tenantAutoValidationService.isEligibleForAutoValidation(document));
+    }
+
     @Test
     @DisplayName("Should return false when document or subCategory is null")
     void isEligibleForAutoValidation_nullDocument_returnsFalse() {

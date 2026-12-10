@@ -1,5 +1,7 @@
 package fr.dossierfacile.api.front.controller;
 
+import fr.dossierfacile.api.front.das.studentstatus.DasStudentStatusFetchService;
+import fr.dossierfacile.api.front.das.studentstatus.DasStudentStatusFetchModel;
 import fr.dossierfacile.api.front.mapper.TenantMapper;
 import fr.dossierfacile.api.front.model.tenant.TenantModel;
 import fr.dossierfacile.api.front.register.enums.StepRegister;
@@ -22,6 +24,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -39,6 +42,7 @@ public class RegisterController {
     private final AuthenticationFacade authenticationFacade;
     private final LogService logService;
     private final ApplicationRegistrationValidator applicationRegistrationValidator;
+    private final DasStudentStatusFetchService dasStudentStatusFetchService;
 
     @PreAuthorize("hasPermissionOnTenant(#namesForm.tenantId)")
     @PostMapping(value = "/names", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -101,6 +105,28 @@ public class RegisterController {
         tenantService.saveStepRegister(tenant, documentProfessionalForm, StepRegister.DOCUMENT_PROFESSIONAL);
         Tenant loggedTenant = (documentProfessionalForm.getTenantId() == null) ? tenant : authenticationFacade.getLoggedTenant();
         return ok(tenantMapper.toTenantModel(loggedTenant, null));
+    }
+
+    /**
+     * "Statut étudiant à la source": fetches the student status from API Particulier with the user's FranceConnect
+     * token and stores it on the PROFESSIONAL / STUDENT document of the logged tenant.
+     * 403 not eligible, 404 unknown student, 409 FranceConnect token expired (relogin), 422 no admission,
+     * 502 API error, 504 API Particulier or the MESR did not answer in time.
+     * Not @Transactional. The service opens the transaction after the external calls.
+     */
+    @PreAuthorize("hasPermissionOnTenant(null)")
+    @PostMapping(value = "/documentProfessional/dasStudentStatus", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<DasStudentStatusFetchModel> documentProfessionalFromDasStudentStatus() {
+        Tenant tenant = authenticationFacade.getLoggedTenant();
+        return ok(dasStudentStatusFetchService.fetchAndSaveStudentDocument(tenant, authenticationFacade.getTokenValue()));
+    }
+
+    /** Removes the student status statement; 404 when the tenant has none. */
+    @PreAuthorize("hasPermissionOnTenant(null)")
+    @DeleteMapping(value = "/documentProfessional/dasStudentStatus", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<TenantModel> removeDasStudentStatus() {
+        Tenant tenant = authenticationFacade.getLoggedTenant();
+        return ok(dasStudentStatusFetchService.removeDasStudentStatus(tenant));
     }
 
     @PreAuthorize("hasPermissionOnTenant(#documentFinancialForm.tenantId)")
