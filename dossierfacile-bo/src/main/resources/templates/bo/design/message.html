@@ -33,8 +33,8 @@
             <form class="form" th:object="${message}" th:method="post" th:id="'messageForm' + ${tenant.id}"
                   th:action="@{/bo/message/new/{id}(id=${tenant.id})}" data-ajax data-done="Message envoyé au locataire">
                 <div class="field">
-                    <label class="field__label" th:for="'message' + ${tenant.id}">Votre message</label>
-                    <textarea class="textarea" rows="10" lang="fr" required th:id="'message' + ${tenant.id}" th:field="*{message}"></textarea>
+                    <label class="field__label" for="message" th:for="'message' + ${tenant.id}">Votre message</label>
+                    <textarea class="textarea" rows="10" lang="fr" required id="message" th:id="'message' + ${tenant.id}" th:field="*{message}"></textarea>
                 </div>
                 <div class="form__actions">
                     <span class="field__hint"><kbd>Ctrl</kbd> <kbd>Entrée</kbd> pour envoyer</span>
