@@ -277,7 +277,7 @@ class DossierPdfRendererTest {
         assertThat(text)
                 .contains("Documents de\nAnne-Laure Bourdonnaye-Lanvaux De Kerangal-Le Bihan")
                 .contains("Le candidat a demandé une vérification par l'équipe DossierFacile le 25 octobre 2026. Elle est")
-                .contains("Le locataire peut demander une vérification gratuite");
+                .doesNotContain("Le locataire peut demander une vérification gratuite");
     }
 
     @Test
