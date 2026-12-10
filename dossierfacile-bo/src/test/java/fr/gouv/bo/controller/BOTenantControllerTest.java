@@ -361,7 +361,7 @@ class BOTenantControllerTest {
                     .when(applicationAccessService)
                     .checkTenantAccess(principal, TENANT_ID);
 
-            assertThatThrownBy(() -> controller.addOperatorComment(TENANT_ID, "comment", null, principal))
+            assertThatThrownBy(() -> controller.addOperatorComment(TENANT_ID, "comment", null, principal, null))
                     .isInstanceOf(AccessDeniedException.class)
                     .hasMessage(BOAccessDenied.GENERIC_MESSAGE);
 
@@ -374,7 +374,7 @@ class BOTenantControllerTest {
             Tenant tenant = tenant(TENANT_ID, APARTMENT_SHARING_ID);
             when(tenantService.findTenantById(TENANT_ID)).thenReturn(tenant);
 
-            String view = controller.addOperatorComment(TENANT_ID, "comment", null, principal);
+            String view = controller.addOperatorComment(TENANT_ID, "comment", null, principal, null);
 
             assertThat(view).isEqualTo("redirect:/bo/colocation/99#tenant42");
             verify(applicationAccessService).checkTenantAccess(principal, TENANT_ID);

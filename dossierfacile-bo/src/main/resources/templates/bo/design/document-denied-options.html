@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: assets}"/>
+    <title th:replace="~{bo/design/layout :: title('Messages de refus')}">DossierFacile</title>
+</head>
+<body class="page-inner">
+
+<a class="skip-link" href="#main">Aller au contenu</a>
+<nav aria-label="Navigation principale" th:replace="~{bo/design/layout :: appnav('tools')}"></nav>
+
+<main class="page" id="main">
+    <header class="page-head">
+        <div class="page-head__text">
+            <p class="crumbs"><a th:href="@{/bo}"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-left"/></svg>Accueil</a></p>
+            <h1 class="page-title">Messages de refus</h1>
+            <p class="page-lede">Les motifs proposés aux opérateurs quand un document est à corriger.</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn--primary" th:href="@{/bo/documentDeniedOptions/create}">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#plus"/></svg>Nouveau message</a>
+        </div>
+    </header>
+
+    <section class="glass card" aria-label="Filtrer">
+        <form class="form--inline" method="get" th:action="@{/bo/documentDeniedOptions}">
+            <div class="field">
+                <label class="field__label" for="documentCategory">Type de document</label>
+                <select class="select" name="documentCategory" id="documentCategory" data-category>
+                    <option disabled selected value="">Choisir…</option>
+                    <option th:value="${documentUndefinedCategory}">Pour tous les documents</option>
+                    <option th:each="category : ${documentCategories}" th:value="${category}" th:text="${category}">IDENTIFICATION</option>
+                </select>
+            </div>
+            <div class="field">
+                <label class="field__label" for="documentSubCategory">Sous-type de document</label>
+                <select class="select" name="documentSubCategory" id="documentSubCategory" data-sub-category>
+                    <option disabled selected value="">Choisir…</option>
+                    <option th:value="${documentUndefinedSubCategory}">Pour tous les documents</option>
+                    <option th:each="category : ${documentSubCategories}" th:value="${category}" th:text="${category}">FRENCH_PASSPORT</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn--secondary">Filtrer</button>
+            <a class="btn btn--quiet" th:href="@{/bo/documentDeniedOptions}">Tout afficher</a>
+        </form>
+    </section>
+
+    <section class="glass card" style="margin-top: var(--gap)" aria-labelledby="messages-title">
+        <div class="card__head">
+            <h2 class="card__title" id="messages-title">Messages
+                <span class="card__count" th:text="${#lists.size(documentDeniedOptions)}">120</span></h2>
+        </div>
+        <div class="empty" th:if="${#lists.isEmpty(documentDeniedOptions)}">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#message-square-text"/></svg>
+            <b>Aucun message pour ce filtre</b>
+            <p>Changez de type de document ou créez un nouveau message.</p>
+        </div>
+        <div class="table-wrap" th:unless="${#lists.isEmpty(documentDeniedOptions)}">
+            <table class="table table--top">
+                <thead>
+                <tr>
+                    <th scope="col">Document</th>
+                    <th scope="col">Personne concernée</th>
+                    <th scope="col">Message de refus</th>
+                    <th scope="col"><span class="sr-only">Actions</span></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="option : ${documentDeniedOptions}">
+                    <td style="min-width: 190px">
+                        <span class="table__main" th:text="${documentLabelUtils.getSpecificCategoryLabel(option.documentCategory)}">Pièce d’identité</span>
+                        <span class="table__sub" th:text="${documentLabelUtils.getSpecificSubCategoryLabel(option.documentSubCategory)}">Passeport</span>
+                    </td>
+                    <td class="nowrap" th:text="${documentLabelUtils.getDocumentUserTypeLabel(option.documentUserType)}">Locataire</td>
+                    <td th:text="${option.messageValue}">Votre pièce d’identité est illisible.</td>
+                    <td class="actions">
+                        <a class="rowlink" th:href="@{/bo/documentDeniedOptions/{id}(id=${option.id})}" aria-label="Modifier ce message" title="Modifier">
+                            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#pencil"/></svg></a>
+                        <form th:method="delete" th:action="@{/bo/documentDeniedOptions/{id}(id=${option.id})}"
+                              data-confirm-title="Supprimer ce message ?" data-confirm-label="Supprimer" data-confirm-tone="danger"
+                              data-confirm="Les opérateurs ne pourront plus le choisir. Cette action est définitive." data-done="Message supprimé">
+                            <button type="submit" class="rowlink rowlink--danger" aria-label="Supprimer ce message" title="Supprimer">
+                                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#trash-2"/></svg></button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<th:block th:replace="~{bo/design/layout :: foot}"/>
+</body>
+</html>

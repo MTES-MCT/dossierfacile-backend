@@ -88,3 +88,18 @@ document.addEventListener('shown.bs.modal', function (event) {
     img.dataset.previewLoaded = 'true';
 });
 
+if (/[?&]design=/.test(globalThis.location.search)) {
+    const cleanUrl = new URL(globalThis.location.href);
+    cleanUrl.searchParams.delete('design');
+    globalThis.history.replaceState(globalThis.history.state, '', cleanUrl);
+}
+
+document.addEventListener('click', function (event) {
+    if (!event.target.closest('#switchToNewDesign')) {
+        return;
+    }
+    event.preventDefault();
+    const url = new URL(globalThis.location.href);
+    url.searchParams.set('design', 'nouveau');
+    globalThis.location.assign(url);
+});

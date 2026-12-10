@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: assets}"/>
+    <title th:replace="~{bo/design/layout :: title(${property.name} ?: 'Logement')}">DossierFacile</title>
+</head>
+<body class="page-inner">
+
+<a class="skip-link" href="#main">Aller au contenu</a>
+<nav aria-label="Navigation principale" th:replace="~{bo/design/layout :: appnav('tools')}"></nav>
+
+<main class="page" id="main">
+    <header class="page-head">
+        <div class="page-head__text">
+            <p class="crumbs"><a th:href="@{/bo/owners}"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-left"/></svg>Comptes propriétaires</a></p>
+            <h1 class="page-title" th:text="${property.name} ?: 'Logement sans nom'">T2 Lyon 7</h1>
+            <p class="page-lede" th:text="${property.address} ?: 'Adresse non renseignée'">12 rue de la Paix, Lyon</p>
+        </div>
+    </header>
+
+    <div class="cols cols--aside">
+        <section class="glass card" aria-labelledby="applications-title">
+            <div class="card__head">
+                <h2 class="card__title" id="applications-title">Dossiers reçus
+                    <span class="card__count" th:text="${property.propertiesApartmentSharing == null} ? 0 : ${#lists.size(property.propertiesApartmentSharing)}">3</span></h2>
+            </div>
+            <div class="empty" th:if="${#lists.isEmpty(property.propertiesApartmentSharing)}">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#inbox"/></svg>
+                <b>Aucun dossier reçu</b>
+                <p>Aucun locataire n’a encore candidaté sur ce logement.</p>
+            </div>
+            <div class="table-wrap" th:unless="${#lists.isEmpty(property.propertiesApartmentSharing)}">
+                <table class="table table--top">
+                    <thead>
+                    <tr>
+                        <th scope="col">Locataires</th>
+                        <th scope="col">Statut du dossier</th>
+                        <th scope="col" class="num">Id</th>
+                        <th scope="col"><span class="sr-only">Ouvrir</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="as : ${property.propertiesApartmentSharing}">
+                        <td>
+                            <div th:each="tenant : ${as.tenants}" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 2px 0">
+                                <span class="table__main" th:text="${tenant.email} ?: 'E-mail non renseigné'">jean@example.fr</span>
+                                <span th:replace="~{bo/design/parts :: status(${tenant.status})}"></span>
+                            </div>
+                        </td>
+                        <td><span th:replace="~{bo/design/parts :: status(${as.status})}"></span></td>
+                        <td class="num mono" th:text="${as.id}">698</td>
+                        <td class="actions">
+                            <a class="rowlink" th:href="@{/bo/colocation/{id}(id=${as.id})}" th:aria-label="'Ouvrir le dossier ' + ${as.id}" title="Ouvrir le dossier">
+                                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-right"/></svg></a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="glass card" aria-labelledby="property-title">
+            <div class="card__head"><h2 class="card__title" id="property-title">Le logement</h2></div>
+            <dl class="kv kv--compact">
+                <dt>Nom</dt><dd th:text="${property.name} ?: '—'">T2 Lyon 7</dd>
+                <dt>Adresse</dt><dd th:text="${property.address} ?: '—'">12 rue de la Paix</dd>
+                <dt>Créé le</dt><dd th:text="${property.creationDateTime} ?: '—'">2025-03-02</dd>
+                <dt>Id</dt><dd class="mono" th:text="${property.id}">45</dd>
+            </dl>
+            <div class="field" style="margin-top: 14px">
+                <span class="field__label">Lien de candidature</span>
+                <a class="mono" style="color: var(--accent-text); overflow-wrap: anywhere" th:href="${propertyLink}" th:text="${propertyLink}" target="_blank" rel="noopener noreferrer">https://…</a>
+                <button type="button" class="btn btn--ghost btn--sm" style="width: fit-content" th:data-copy="${propertyLink}">
+                    <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#copy"/></svg>Copier le lien</button>
+            </div>
+        </section>
+    </div>
+</main>
+
+<th:block th:replace="~{bo/design/layout :: foot}"/>
+</body>
+</html>

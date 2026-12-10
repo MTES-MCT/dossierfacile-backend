@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:remove="all"><title>Formulaire partenaire</title></head>
+<body>
+
+<form th:fragment="form" class="form" enctype="multipart/form-data" th:method="post" th:object="${userApiDTO}"
+      th:action="@{/bo/userApi} + ${userApiDTO.id != null ? '/' + userApiDTO.id : ''}">
+    <div class="form__row">
+        <div class="field">
+            <label class="field__label" for="name">Identifiant client <small>(clientId, commence par dfconnect-)</small></label>
+            <input class="input mono" type="text" id="name" required autocomplete="off" placeholder="dfconnect-monpartenaire" th:field="*{name}"/>
+            <span class="field__error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+        </div>
+        <div class="field">
+            <label class="field__label" for="name2">Nom affiché <small>(clientName)</small></label>
+            <input class="input" type="text" id="name2" autocomplete="off" th:field="*{name2}"/>
+            <span class="field__error" th:if="${#fields.hasErrors('name2')}" th:errors="*{name2}"></span>
+        </div>
+    </div>
+    <div class="form__row">
+        <div class="field">
+            <label class="field__label" for="site">Site web</label>
+            <input class="input" type="url" id="site" autocomplete="off" placeholder="https://" th:field="*{site}"/>
+            <span class="field__error" th:if="${#fields.hasErrors('site')}" th:errors="*{site}"></span>
+        </div>
+        <div class="field">
+            <label class="field__label" for="email">E-mail de contact</label>
+            <input class="input" type="email" id="email" autocomplete="off" th:field="*{email}"/>
+            <span class="field__error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+        </div>
+    </div>
+    <div class="form__row">
+        <div class="field">
+            <label class="field__label" for="urlCallback">Adresse du webhook <small>(urlCallback)</small></label>
+            <input class="input mono" type="url" id="urlCallback" autocomplete="off" placeholder="https://" th:field="*{urlCallback}"/>
+            <span class="field__error" th:if="${#fields.hasErrors('urlCallback')}" th:errors="*{urlCallback}"></span>
+        </div>
+        <div class="field">
+            <label class="field__label" for="partnerApiKeyCallback">Clé d’API du webhook <small>(partnerApiKeyCallback)</small></label>
+            <input class="input mono" type="text" id="partnerApiKeyCallback" autocomplete="off" th:field="*{partnerApiKeyCallback}"/>
+            <span class="field__error" th:if="${#fields.hasErrors('partnerApiKeyCallback')}" th:errors="*{partnerApiKeyCallback}"></span>
+        </div>
+    </div>
+    <div class="form__row">
+        <div class="field">
+            <label class="field__label" for="logoUrl">Adresse du logo</label>
+            <input class="input" type="text" id="logoUrl" autocomplete="off" placeholder="https://" th:field="*{logoUrl}"/>
+            <span class="field__error" th:if="${#fields.hasErrors('logoUrl')}" th:errors="*{logoUrl}"></span>
+        </div>
+        <div class="field" th:if="${!#strings.isEmpty(userApiDTO.logoUrl)}">
+            <span class="field__label">Logo actuel</span>
+            <span style="display: flex; align-items: center; height: 42px"><img alt="" th:src="*{logoUrl}" style="max-height: 40px; max-width: 200px"/></span>
+        </div>
+    </div>
+    <div class="form__row">
+        <div class="field">
+            <label class="check"><input type="checkbox" autocomplete="off" th:field="*{disabled}"/><span>Partenaire désactivé</span></label>
+            <span class="field__error" th:if="${#fields.hasErrors('disabled')}" th:errors="*{disabled}"></span>
+        </div>
+        <div class="field">
+            <label class="check">
+                <input type="checkbox" autocomplete="off" id="completedStatusSupported"
+                       th:field="*{completedStatusSupported}" th:disabled="*{completedStatusSupported}"/>
+                <span>Statut COMPLETED intégré</span>
+            </label>
+            <span class="field__hint">
+                Le partenaire verra le statut <b>COMPLETED</b> et recevra le webhook <b>COMPLETED_ACCOUNT</b>
+                (si le flag global <code>partner_completed_optin</code> est actif). À cocher seulement après la recette
+                de son intégration : <b>l’intégration est définitive</b>, la case ne peut plus être décochée ensuite.
+            </span>
+            <span class="field__error" th:if="${#fields.hasErrors('completedStatusSupported')}" th:errors="*{completedStatusSupported}"></span>
+        </div>
+    </div>
+    <div class="form__actions">
+        <a class="btn btn--ghost" th:href="@{/bo/userApi}" th:if="${userApiDTO.id != null}">Annuler</a>
+        <button class="btn btn--primary" type="submit" th:text="${userApiDTO.id != null} ? 'Enregistrer' : 'Créer le partenaire'">Enregistrer</button>
+    </div>
+</form>
+
+</body>
+</html>

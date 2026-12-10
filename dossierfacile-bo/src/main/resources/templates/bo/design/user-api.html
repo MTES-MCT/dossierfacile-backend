@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: assets}"/>
+    <title th:replace="~{bo/design/layout :: title('Partenaires API')}">DossierFacile</title>
+</head>
+<body class="page-inner">
+
+<a class="skip-link" href="#main">Aller au contenu</a>
+<nav aria-label="Navigation principale" th:replace="~{bo/design/layout :: appnav('tools')}"></nav>
+
+<main class="page page--wide" id="main">
+    <header class="page-head">
+        <div class="page-head__text">
+            <p class="crumbs"><a th:href="@{/bo}"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-left"/></svg>Accueil</a></p>
+            <h1 class="page-title">Partenaires API</h1>
+            <p class="page-lede">Les partenaires connectés à DossierFacile et leurs webhooks.</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn--primary" href="#new-partner">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#plus"/></svg>Nouveau partenaire</a>
+        </div>
+    </header>
+
+    <section class="glass card" aria-labelledby="partners-title">
+        <div class="card__head">
+            <h2 class="card__title" id="partners-title">Partenaires
+                <span class="card__count" th:text="${#lists.size(userApiList)}">32</span></h2>
+        </div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th scope="col">Partenaire</th>
+                    <th scope="col">Contact</th>
+                    <th scope="col">Webhook</th>
+                    <th scope="col">État</th>
+                    <th scope="col" class="num">Id</th>
+                    <th scope="col"><span class="sr-only">Modifier</span></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="userApi : ${userApiList}">
+                    <td>
+                        <span style="display: flex; align-items: center; gap: 10px">
+                            <img alt="" height="24" th:if="${!#strings.isEmpty(userApi.logoUrl)}" th:src="${userApi.logoUrl}" style="max-width: 60px; object-fit: contain"/>
+                            <span>
+                                <span class="table__main" th:text="${userApi.name2} ?: ${userApi.name}">Mon partenaire</span>
+                                <span class="table__sub mono" th:text="${userApi.name}">dfconnect-monpartenaire</span>
+                            </span>
+                        </span>
+                    </td>
+                    <td>
+                        <span th:text="${userApi.email} ?: '—'">contact@partenaire.fr</span>
+                        <span class="table__sub" th:if="${!#strings.isEmpty(userApi.site)}" th:text="${userApi.site}">https://partenaire.fr</span>
+                    </td>
+                    <td>
+                        <span class="mono" th:text="${userApi.urlCallback} ?: '—'">https://partenaire.fr/hook</span>
+                        <span class="table__sub" th:if="${!#strings.isEmpty(userApi.partnerApiKeyCallback)}">Clé d’API renseignée</span>
+                    </td>
+                    <td>
+                        <div class="badges">
+                            <span class="badge badge--ko" th:if="${userApi.disabled == true}">Désactivé</span>
+                            <span class="badge badge--ok" th:unless="${userApi.disabled == true}">Actif</span>
+                            <span class="badge badge--info" th:if="${userApi.completedStatusSupported == true}" title="Statut COMPLETED intégré">COMPLETED</span>
+                        </div>
+                    </td>
+                    <td class="num mono" th:text="${userApi.id}">12</td>
+                    <td class="actions">
+                        <a class="rowlink" th:href="@{/bo/userApi/{id}(id=${userApi.id})}" th:aria-label="'Modifier ' + ${userApi.name}" title="Modifier">
+                            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#pencil"/></svg></a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="glass card" style="margin-top: var(--gap)" id="new-partner" aria-labelledby="new-title">
+        <div class="card__head"><h2 class="card__title" id="new-title">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#plug"/></svg>Nouveau partenaire</h2></div>
+        <form th:replace="~{bo/design/user-api-form :: form}"></form>
+    </section>
+</main>
+
+<th:block th:replace="~{bo/design/layout :: foot}"/>
+</body>
+</html>

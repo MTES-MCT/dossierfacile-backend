@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: assets}"/>
+    <title th:replace="~{bo/design/layout :: title('Accueil')}">DossierFacile</title>
+</head>
+<body class="page-home" th:data-today="${stats.today}">
+
+<a class="skip-link" href="#nextApplication">Aller au traitement des dossiers</a>
+<nav aria-label="Navigation principale" th:replace="~{bo/design/layout :: appnav('home')}"></nav>
+
+<main class="home">
+    <div class="wallpaper" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+    <section class="hello">
+        <p class="chip">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#calendar"/></svg>
+            <span th:text="${#strings.capitalize(stats.dateLabel)}">Jeudi 26 novembre 2026</span>
+        </p>
+        <h1 class="hello__title"><span th:text="${stats.greeting}">Bonjour</span> <em th:text="${stats.firstName}">Camille</em></h1>
+        <p class="hello__lede" th:if="${numberOfTenantsToProcess > 0}">
+            <b th:data-count-to="${numberOfTenantsToProcess}"
+               th:text="${#numbers.formatInteger(numberOfTenantsToProcess, 1, 'WHITESPACE')}">1 248</b>
+            <span th:text="${numberOfTenantsToProcess > 1} ? 'dossiers attendent votre regard.' : 'dossier attend votre regard.'">dossiers attendent votre regard.</span>
+        </p>
+        <p class="hello__lede" th:unless="${numberOfTenantsToProcess > 0}">La file d’attente est vide. Profitez-en pour souffler.</p>
+        <div class="hello__go">
+            <a class="btn btn--primary" id="nextApplication" th:href="@{/bo/nextApplication}">
+                Traiter un dossier
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-right"/></svg>
+            </a>
+            <span class="hello__keys"><kbd>Ctrl</kbd> <kbd>Entrée</kbd></span>
+        </div>
+        <div class="dock" sec:authorize="hasRole('SUPPORT')">
+            <div th:replace="~{bo/design/layout :: tools}"></div>
+        </div>
+        <aside class="tip glass" aria-label="Astuce du jour">
+            <span class="tip__icon" aria-hidden="true">
+                <svg class="icon"><use href="/design/icons.svg#lightbulb"/></svg>
+            </span>
+            <div class="tip__body">
+                <p class="tip__label">Astuce <span class="tip__count" data-tips-count></span></p>
+                <ul th:replace="~{bo/design/layout :: tips}"></ul>
+            </div>
+            <button type="button" class="tip__next" data-tips-next aria-label="Astuce suivante" title="Astuce suivante">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-right"/></svg>
+            </button>
+        </aside>
+    </section>
+
+    <section class="widgets" aria-label="Votre journée">
+        <article class="glass widget goal" data-goal th:data-done="${stats.today}" data-default="60">
+            <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+                <defs>
+                    <linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0" stop-color="#5b8cff"/><stop offset=".55" stop-color="#a77bff"/><stop offset="1" stop-color="#ff8fb1"/>
+                    </linearGradient>
+                </defs>
+                <circle class="ring__track" cx="60" cy="60" r="50" pathLength="100"/>
+                <circle class="ring__value" cx="60" cy="60" r="50" pathLength="100" data-goal-arc stroke-dasharray="0 100"/>
+            </svg>
+            <div class="goal__text">
+                <p class="widget__label">Objectif du jour</p>
+                <p class="goal__value"><span th:text="${stats.today}">37</span><span class="goal__of"> / <span data-goal-target>60</span></span></p>
+                <p class="goal__left" data-goal-left>Encore 23 dossiers</p>
+                <p class="goal__steps">
+                    <button type="button" data-goal-step="-5" aria-label="Baisser mon objectif de 5">−</button>
+                    <button type="button" data-goal-step="5" aria-label="Augmenter mon objectif de 5">+</button>
+                </p>
+            </div>
+        </article>
+
+        <article class="glass widget today">
+            <p class="widget__label">Aujourd’hui
+                <span class="rate" th:classappend="${stats.today == 0} ? 'is-empty'">Taux de validation
+                    <b th:text="${stats.today > 0} ? ${stats.todayValidatedPercent()} + ' %' : '—'">84 %</b></span></p>
+            <dl class="today__grid">
+                <div><dt th:text="${stats.today > 1} ? 'traités' : 'traité'">traités</dt><dd th:text="${stats.today}">37</dd></div>
+                <div class="is-ok"><dt th:text="${stats.todayValidated > 1} ? 'validés' : 'validé'">validés</dt><dd th:text="${stats.todayValidated}">31</dd></div>
+                <div class="is-ko"><dt th:text="${stats.todayDeclined > 1} ? 'renvoyés' : 'renvoyé'">renvoyés</dt><dd th:text="${stats.todayDeclined}">6</dd></div>
+                <div><dt>en moyenne</dt><dd th:text="${stats.averageTimeLabel ?: '—'}">1 min 42</dd></div>
+            </dl>
+            <div class="ratio" aria-hidden="true" th:if="${stats.today > 0}" th:with="percent=${stats.todayValidatedPercent()}">
+                <i class="ratio__ok" th:if="${percent > 0}" th:style="'flex-grow: ' + ${percent}"></i>
+                <i class="ratio__ko" th:if="${percent < 100}" th:style="'flex-grow: ' + ${100 - percent}"></i>
+            </div>
+        </article>
+
+        <article class="glass widget week">
+            <p class="widget__label">Ma semaine
+                <span th:text="${stats.weekTotal} + (${stats.weekTotal > 1} ? ' dossiers' : ' dossier')">198 dossiers</span></p>
+            <svg class="spark" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true" data-spark>
+                <defs>
+                    <linearGradient id="spark-fill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#7c8cff" stop-opacity=".45"/><stop offset="1" stop-color="#7c8cff" stop-opacity="0"/>
+                    </linearGradient>
+                </defs>
+                <path class="spark__area"/>
+                <path class="spark__line"/>
+                <path class="spark__future"/>
+                <circle class="spark__dot" r="7" cx="-20" cy="-20"/>
+            </svg>
+            <ol class="week__labels">
+                <li th:each="day : ${stats.week}" th:data-count="${day.count}" th:data-future="${day.future}"
+                    th:classappend="(${day.today} ? 'is-today ' : '') + (${day.future} ? 'is-future' : '')">
+                    <b th:text="${day.future} ? '·' : ${day.count}">52</b><span th:text="${day.label}">lun.</span>
+                </li>
+            </ol>
+        </article>
+
+        <section class="glass widget widget--insight" sec:authorize="hasRole('MANAGER')">
+            <p class="widget__label">File d’attente</p>
+            <section th:replace="~{bo/design/layout :: queue-insight}"></section>
+        </section>
+    </section>
+</main>
+
+<th:block th:replace="~{bo/design/layout :: foot}"/>
+<script src="/design/home.js"></script>
+</body>
+</html>

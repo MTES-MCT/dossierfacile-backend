@@ -25,6 +25,10 @@ public class XssRequestWrapper extends HttpServletRequestWrapper {
         return encodedValues;
     }
 
+    public String getParameterKeepingLineBreaks(String parameter) {
+        return XssSanitizer.sanitizeKeepingLineBreaks(super.getParameter(parameter));
+    }
+
     @Override
     public String getParameter(String parameter) {
         String value = super.getParameter(parameter);

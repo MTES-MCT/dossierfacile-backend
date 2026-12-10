@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: assets}"/>
+    <title th:replace="~{bo/design/layout :: title('Regrouper deux locataires')}">DossierFacile</title>
+</head>
+<body class="page-inner">
+
+<a class="skip-link" href="#main">Aller au contenu</a>
+<nav aria-label="Navigation principale" th:replace="~{bo/design/layout :: appnav('tools')}"></nav>
+
+<main class="page page--narrow" id="main">
+    <header class="page-head">
+        <div class="page-head__text">
+            <p class="crumbs"><a th:href="@{/bo}"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-left"/></svg>Accueil</a></p>
+            <h1 class="page-title">Regrouper deux locataires</h1>
+            <p class="page-lede">Réunit deux dossiers individuels en un seul dossier, en couple ou en colocation.</p>
+        </div>
+    </header>
+
+    <p class="flash flash--ko" role="alert" th:if="${showAlert != null and showAlert.isAlertValue()}">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#triangle-alert"/></svg>
+        <span><b>Regroupement impossible.</b> Au moins un des deux locataires n’existe pas, ou son dossier n’est pas un dossier individuel.</span>
+    </p>
+
+    <section class="glass card">
+        <form class="form" th:method="post" th:action="@{/bo/regroup/tenant}" th:object="${reGroupData}">
+            <div class="field">
+                <label class="field__label" for="tenantEmailCreate">E-mail du locataire principal</label>
+                <input class="input" type="email" id="tenantEmailCreate" required autocomplete="off"
+                       placeholder="prenom.nom@exemple.fr" th:field="*{tenantEmailCreate}"/>
+                <span class="field__hint">Son dossier accueillera l’autre locataire.</span>
+            </div>
+            <div class="field">
+                <label class="field__label" for="tenantEmailJoin">E-mail du locataire qui rejoint</label>
+                <input class="input" type="email" id="tenantEmailJoin" required autocomplete="off"
+                       placeholder="prenom.nom@exemple.fr" th:field="*{tenantEmailJoin}"/>
+            </div>
+            <div class="field">
+                <label class="field__label" for="applicationType">Type de dossier</label>
+                <select class="select" id="applicationType" th:field="*{applicationType}" style="max-width: 280px">
+                    <option value="COUPLE">En couple</option>
+                    <option value="GROUP">En colocation</option>
+                </select>
+            </div>
+            <div class="form__actions">
+                <a class="btn btn--ghost" th:href="@{/bo}">Annuler</a>
+                <button type="submit" class="btn btn--primary">
+                    <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#merge"/></svg>
+                    Regrouper
+                </button>
+            </div>
+        </form>
+    </section>
+</main>
+
+<th:block th:replace="~{bo/design/layout :: foot}"/>
+</body>
+</html>

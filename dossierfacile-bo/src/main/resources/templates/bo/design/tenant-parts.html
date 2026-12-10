@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:remove="all"><title>Fragments de la fiche locataire</title></head>
+<body>
+
+<!-- One document of a tenant or of a guarantor, as seen by the support team -->
+<article th:fragment="document(document, iter, dossierStatus)"
+         class="doccard" th:id="${document.id != null} ? 'document-' + ${document.id}"
+         th:with="category=${document.documentCategory}, present=${document.id != null},
+                  pdfMissing=${document.id != null and document.watermarkFile == null},
+                  pdfFailed=${document.id != null and document.watermarkFile == null and (document.lastModifiedDate == null or document.lastModifiedDate.plusMinutes(30).isBefore(now))}"
+         th:classappend="${document.id == null} ? 'doccard--missing' : (${pdfFailed} ? 'doccard--pdf-ko')">
+
+    <header class="doccard__head">
+        <span class="cat-icon" aria-hidden="true">
+            <svg class="icon"><use th:href="'/design/icons.svg#' + (${categoryIcons[category.name()]} ?: 'file-text')"/></svg>
+        </span>
+        <div class="doccard__title">
+            <b th:text="#{${category.label}}" th:title="${category.name()}">Pièce d’identité</b>
+            <span th:if="${present and document.documentSubCategory != null}"
+                  th:text="#{${document.documentSubCategory.label}}" th:title="${document.documentSubCategory.name()}">Passeport</span>
+        </div>
+
+        <span class="badge badge--warn" th:unless="${present}">Absent</span>
+
+        <th:block th:if="${present}" th:with="status=${document.documentStatus.name()}">
+            <!-- On a COMPLETED dossier (opt-in), TO_PROCESS only means the document was never reviewed by an operator -->
+            <span class="badge" th:if="${status == 'TO_PROCESS' and dossierStatus != null and dossierStatus.name() == 'COMPLETED'}"
+                  title="Dossier complété (opt-in) : document déposé mais jamais vérifié par un opérateur">Déposé, non vérifié</span>
+            <th:block th:unless="${status == 'TO_PROCESS' and dossierStatus != null and dossierStatus.name() == 'COMPLETED'}">
+                <span th:replace="~{bo/design/parts :: doc-status(${document.documentStatus})}"></span>
+            </th:block>
+
+            <span class="badge badge--warn" th:if="${pdfMissing and !pdfFailed}" title="IN_PROGRESS">PDF en cours de génération</span>
+        </th:block>
+    </header>
+
+    <div class="doccard__alert" th:if="${pdfFailed}">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#triangle-alert"/></svg>
+        <p><b>PDF en échec</b>
+            <span>Le PDF filigrané de ce document n’a pas été généré au bout de 30 minutes.</span></p>
+        <a class="btn btn--danger btn--sm" th:href="@{/bo/regeneratePdfDocument/{id}(id=${document.id})}">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#refresh-cw"/></svg>Relancer le PDF</a>
+    </div>
+
+    <div class="doccard__tools" th:if="${present}">
+        <form method="post" th:if="${document.watermarkFile != null and messageDTO != null}" th:object="${messageDTO}"
+              th:action="@{/bo/tenant/status/{id}(id=${document.id})}" data-done="Statut du document modifié">
+            <label for="action-doc" th:for="'action-doc-' + ${document.id}">Changer le statut</label>
+            <select class="select select--sm" style="width: auto" data-autosubmit
+                    id="action-doc" th:id="'action-doc-' + ${document.id}" th:field="*{message}">
+                <option value="">Choisir…</option>
+                <option value="VALIDATED">Validé</option>
+                <option value="DECLINED">Refusé</option>
+                <option value="TO_PROCESS">À traiter</option>
+            </select>
+        </form>
+        <a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" th:if="${document.watermarkFile != null}"
+           th:href="${'/documents/' + document.name}">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#eye"/></svg>Voir le document</a>
+        <button type="button" class="btn btn--ghost btn--sm" th:if="${document.watermarkFile != null}"
+                th:data-dialog-open="'metadata-doc-' + ${document.id}">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#info"/></svg>Métadonnées</button>
+        <a class="btn btn--ghost btn--sm" th:unless="${pdfFailed}" th:href="@{/bo/regeneratePdfDocument/{id}(id=${document.id})}">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#refresh-cw"/></svg>
+            <span th:text="${document.watermarkFile != null} ? 'Régénérer le PDF' : 'Relancer le PDF'">Régénérer le PDF</span></a>
+        <form th:method="delete" th:action="@{/bo/tenant/delete/document/{id}(id=${document.id})}" style="margin: 0"
+              data-confirm-title="Supprimer ce document ?" data-confirm-label="Supprimer" data-confirm-tone="danger"
+              data-confirm="Le document et tous ses fichiers seront supprimés du dossier du locataire." data-done="Document supprimé">
+            <button type="submit" class="btn btn--danger-quiet btn--sm">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#trash-2"/></svg>Supprimer</button>
+        </form>
+    </div>
+
+    <div class="doccard__body" th:if="${present}">
+        <p th:if="${category.name() == 'FINANCIAL'}">
+            <span class="muted">Montant mensuel :</span>
+            <b th:text="${document.monthlySum == null} ? 'non renseigné' : ${document.monthlySum} + ' €'">1 800 €</b>
+        </p>
+        <p class="muted" th:if="${document.noDocument == true}">Le locataire a indiqué ne pas avoir de document.</p>
+
+        <ul class="files" th:unless="${#lists.isEmpty(filesByDocument.get(document.id))}">
+            <li th:each="file : ${filesByDocument.get(document.id)}" th:with="fileName=${file.name != null ? file.name : file.summary}">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#paperclip"/></svg>
+                <a target="_blank" rel="noopener" th:href="${'/files/' + file.id}" th:text="${fileName}"
+                   sec:authorize="hasRole('ROLE_ADMIN')">fichier.pdf</a>
+                <span class="files__name" th:text="${fileName}" sec:authorize="!hasRole('ROLE_ADMIN')">fichier.pdf</span>
+                <button type="button" class="rowlink rowlink--danger" th:data-delete-file="${file.id}" th:data-name="${fileName}"
+                        th:aria-label="'Supprimer le fichier ' + ${fileName}" title="Supprimer ce fichier">
+                    <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#trash-2"/></svg></button>
+            </li>
+        </ul>
+
+        <div th:replace="~{bo/fragments/document-analysis :: analysis(
+                report=${document.documentAnalysisReport},
+                iaResults=${iaResultsByDocument.get(document.id)},
+                analysisReportComment=${analysisCommentByDocument.get(document.id)},
+                uid=${'doc-' + document.id},
+                documentRuleLevel=${documentRuleLevel},
+                isTaxFrench=${document.documentCategoryStep != null && document.documentCategoryStep.name() == 'TAX_FRENCH_NOTICE'}
+             )}"></div>
+
+        <div class="doc-analysis-explanation" th:if="${document.customText != null && !document.customText.isBlank()}">
+            <div class="doc-analysis-explanation__title">Explication de l’utilisateur</div>
+            <div class="doc-analysis-explanation__text">« <span th:text="${document.customText}"></span> »</div>
+        </div>
+    </div>
+
+    <dialog class="dialog" th:if="${present}" th:id="'metadata-doc-' + ${document.id}"
+            th:aria-labelledby="'metadata-title-' + ${document.id}">
+        <header class="dialog__head">
+            <h2 class="dialog__title" th:id="'metadata-title-' + ${document.id}"
+                th:text="'Métadonnées techniques · ' + #{${category.label}}">Métadonnées techniques</h2>
+            <button type="button" class="iconbtn" data-dialog-close aria-label="Fermer">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#x"/></svg>
+            </button>
+        </header>
+        <div class="dialog__body" th:with="metadataOfFiles=${metadataByDocument.get(document.id)}">
+            <p class="dialog__empty" th:if="${metadataOfFiles == null or metadataOfFiles.isEmpty()}">Aucune métadonnée technique trouvée.</p>
+            <section class="meta-file" th:each="metadataItem : ${metadataOfFiles}">
+                <h3 class="meta-file__name">
+                    <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#file-text"/></svg>
+                    <span th:text="'Fichier : ' + ${metadataItem.fileName}">Fichier</span>
+                </h3>
+                <table class="meta-file__table">
+                    <thead><tr><th>Clé</th><th>Valeur</th></tr></thead>
+                    <tbody>
+                    <tr th:each="entry : ${metadataItem.metadata}">
+                        <td th:text="${entry.key}"></td>
+                        <td th:text="${entry.value}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+        </div>
+    </dialog>
+</article>
+
+<!-- One active share of the dossier (link, e-mail, DossierFacile owner or partner) -->
+<article th:fragment="share(link, apartmentSharing)" class="share"
+         th:with="type=${link.linkType.toString()}, byUrl=${link.linkType.toString() == 'MAIL' or link.linkType.toString() == 'LINK'}">
+    <header class="share__head">
+        <div class="share__title">
+            <span class="share__kind"
+                  th:text="${ {'OWNER':'Propriétaire DossierFacile', 'PARTNER':'Partenaire', 'MAIL':'Partage par e-mail', 'LINK':'Partage par lien'}.get(type) ?: type }">Partage par lien</span>
+            <b th:text="${type == 'PARTNER'} ? (${link.partnerName} ?: 'Inconnu') : (${link.title} ?: 'Sans titre')">Agence du centre</b>
+            <a th:if="${byUrl}" th:href="${link.fullUrl}" th:text="${link.fullUrl}" target="_blank" rel="noopener noreferrer">https://…</a>
+        </div>
+        <div class="card__actions">
+            <span class="badge" th:classappend="${link.disabled} ? 'badge--warn' : 'badge--ok'"
+                  th:text="${link.disabled} ? 'En pause' : 'Actif'">Actif</span>
+            <th:block th:if="${byUrl}">
+                <button type="button" class="btn btn--ghost btn--sm" th:data-copy="${link.fullUrl}">
+                    <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#copy"/></svg>Copier le lien</button>
+                <form th:method="put" style="margin: 0"
+                      th:action="@{/bo/colocation/{id}/apartmentSharingLinks/{link_id}(id=${apartmentSharing.id},link_id=${link.id})}"
+                      th:data-done="${link.disabled} ? 'Lien réactivé' : 'Lien mis en pause'">
+                    <input type="hidden" name="enabled" th:value="${link.disabled}"/>
+                    <button type="submit" class="btn btn--ghost btn--sm">
+                        <svg class="icon" aria-hidden="true"><use th:href="'/design/icons.svg#' + (${link.disabled} ? 'play' : 'pause')"/></svg>
+                        <span th:text="${link.disabled} ? 'Réactiver' : 'Mettre en pause'">Mettre en pause</span>
+                    </button>
+                </form>
+            </th:block>
+            <form th:method="delete" style="margin: 0"
+                  th:action="@{/bo/colocation/{id}/apartmentSharingLinks/{link_id}(id=${apartmentSharing.id},link_id=${link.id})}"
+                  data-confirm-title="Supprimer ce partage ?" data-confirm-label="Supprimer" data-confirm-tone="danger"
+                  data-confirm="La personne ou le partenaire ne pourra plus consulter le dossier." data-done="Partage supprimé">
+                <button type="submit" class="btn btn--danger-quiet btn--sm">
+                    <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#trash-2"/></svg>Supprimer</button>
+            </form>
+        </div>
+    </header>
+
+    <div class="share__body">
+        <p class="share__facts">
+            <span th:if="${type == 'MAIL'}">Envoyé à <b th:text="${link.email}">agence@example.fr</b></span>
+            <span th:if="${link.lastSentDatetime != null}">Dernier envoi
+                <b th:text="${#temporals.format(link.lastSentDatetime, 'd MMMM yyyy à HH''h''mm', new java.util.Locale('fr'))}">2 mars 2026 à 10h12</b></span>
+            <span th:if="${link.creationDate != null}">Créé le
+                <b th:text="${#temporals.format(link.creationDate, 'd MMMM yyyy', new java.util.Locale('fr'))}">2 mars 2026</b></span>
+            <span th:if="${byUrl and link.expirationDate != null}">Expire le
+                <b th:text="${#temporals.format(link.expirationDate, 'd MMMM yyyy', new java.util.Locale('fr'))}">2 avril 2026</b></span>
+            <span th:if="${byUrl and link.createdByName != null}">Créé par <b th:text="${link.createdByName}">Jean Dupont</b></span>
+        </p>
+        <p class="share__facts" style="margin-top: 6px">
+            <span><b th:text="${link.fullData} ? 'Avec justificatifs' : 'Sans justificatifs'">Avec justificatifs</b></span>
+            <span><b th:text="${link.nbVisits}">3</b> <span th:text="${link.nbVisits > 1} ? 'consultations' : 'consultation'">consultations</span></span>
+            <span th:if="${link.firstVisit != null}">Première consultation
+                <b th:text="${#temporals.format(link.firstVisit, 'd MMMM yyyy', new java.util.Locale('fr'))}">3 mars 2026</b></span>
+            <span th:if="${link.lastVisit != null}">Dernière consultation
+                <b th:text="${#temporals.format(link.lastVisit, 'd MMMM yyyy à HH:mm', new java.util.Locale('fr'))}">5 mars 2026 à 09:30</b></span>
+            <span th:if="${!byUrl}"><b th:text="${link.nbDownloads}">1</b> <span th:text="${link.nbDownloads > 1} ? 'téléchargements du dossier' : 'téléchargement du dossier'">téléchargement du dossier</span></span>
+        </p>
+        <details class="fold" th:if="${not #lists.isEmpty(link.accessLogs)}">
+            <summary><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#chevron-right"/></svg>
+                Liste des accès (<span th:text="${#lists.size(link.accessLogs)}">3</span>)</summary>
+            <ul>
+                <li th:each="log : ${link.accessLogs}">
+                    <span th:text="${#temporals.format(log.creationDate, 'd MMMM yyyy à HH:mm', new java.util.Locale('fr'))}">3 mars 2026 à 09:30</span>
+                    <span th:if="${log.ipAddress != null}"> · IP <span class="mono" th:text="${log.ipAddress}">1.2.3.4</span></span>
+                </li>
+            </ul>
+        </details>
+    </div>
+</article>
+
+<!-- Deleted shares of one kind, folded -->
+<details th:fragment="deleted-shares(title, links, usePartnerName)" class="fold fold--row" th:classappend="${#lists.isEmpty(links)} ? 'is-empty'">
+    <summary>
+        <span><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#chevron-right"/></svg><span th:text="${title}">Partages par lien</span></span>
+        <span class="card__count" th:text="${#lists.size(links)}">0</span>
+    </summary>
+    <p class="muted" style="margin-top: 8px; font-size: 13.5px" th:if="${#lists.isEmpty(links)}">Aucun partage supprimé.</p>
+    <ul th:unless="${#lists.isEmpty(links)}">
+        <li th:each="link : ${links}">
+            <b th:text="${usePartnerName} ? (${link.partnerName} ?: 'Sans nom') : (${link.title} ?: 'Sans titre')">Titre</b>
+            · supprimé le
+            <span th:text="${link.expirationDate != null} ? ${#temporals.format(link.expirationDate, 'd MMMM yyyy à HH:mm', new java.util.Locale('fr'))} : '—'">2 mars 2026</span>
+        </li>
+    </ul>
+</details>
+
+</body>
+</html>

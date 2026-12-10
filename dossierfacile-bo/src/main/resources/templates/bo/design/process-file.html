@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: assets}"/>
+    <title th:replace="~{bo/design/layout :: title(${tenant.fullName})}">DossierFacile</title>
+</head>
+<body class="page-dossier" th:data-today="${stats != null} ? ${stats.today}"
+      th:with="categoryIcons=${ {'IDENTIFICATION':'id-card', 'RESIDENCY':'house', 'PROFESSIONAL':'briefcase', 'FINANCIAL':'wallet', 'TAX':'landmark', 'IDENTIFICATION_LEGAL_PERSON':'building-2', 'GUARANTEE_PROVIDER_CERTIFICATE':'badge-check', 'NULL':'file-text'} },
+               categoryShort=${ {'IDENTIFICATION':'Identité', 'RESIDENCY':'Hébergement', 'PROFESSIONAL':'Activité', 'FINANCIAL':'Ressources', 'TAX':'Impôts', 'IDENTIFICATION_LEGAL_PERSON':'Personne morale', 'GUARANTEE_PROVIDER_CERTIFICATE':'Caution', 'NULL':'Document'} },
+               guarantorTypes=${ {'NATURAL_PERSON':'Personne physique', 'LEGAL_PERSON':'Personne morale', 'ORGANISM':'Organisme'} },
+               factIcons=${ {'FranceConnecté':'shield-check', 'Dossier':'users', 'Partenaires':'handshake', 'Historique':'history'} }">
+
+<a class="skip-link" href="#documents">Aller aux documents</a>
+
+<nav aria-label="Navigation principale" th:replace="~{bo/design/layout :: appnav('dossier')}"></nav>
+
+<div class="dossier-top" id="dossier-top">
+    <header class="dossier-head">
+        <div class="dossier-id">
+            <span class="avatar" aria-hidden="true"
+                  th:text="${(#strings.isEmpty(tenant.firstName) ? '' : #strings.substring(tenant.firstName, 0, 1)) + (#strings.isEmpty(tenant.preferredName) ? (#strings.isEmpty(tenant.lastName) ? '' : #strings.substring(tenant.lastName, 0, 1)) : #strings.substring(tenant.preferredName, 0, 1))}">JD</span>
+            <div class="dossier-id__text">
+                <p class="dossier-id__eyebrow">Dossier locataire</p>
+                <h1 class="dossier-id__name" th:text="${tenant.fullName}" th:title="${tenant.fullName}">Jean Dupont</h1>
+            </div>
+        </div>
+
+        <ul class="facts">
+            <li class="fact" th:each="element : ${header.elements}"
+                th:if="${element.label != 'Nom' and !element.value.isBlank()}"
+                th:data-fact="${element.label}" th:data-value="${element.value}">
+                <svg class="icon" aria-hidden="true"><use th:href="'/design/icons.svg#' + ${factIcons[element.label] ?: 'info'}"/></svg>
+                <span class="fact__label" th:text="${element.label}">Dossier</span>
+                <span class="fact__value" th:with="value=${#strings.endsWith(#strings.trim(element.value), ' avec')} ? ${#strings.trim(element.value)} + ' (nom non renseigné)' : ${element.value}"
+                      th:text="${value}" th:title="${value}">Seul·e</span>
+            </li>
+        </ul>
+
+        <div class="dossier-actions">
+            <a class="btn btn--ghost"
+               th:href="@{/bo/colocation/} + ${tenant.apartmentSharing.id} + '#tenant' + ${tenant.id}">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#folder-open"/></svg>
+                Voir le dossier
+            </a>
+            <a class="btn btn--ghost" th:classappend="${newMessage} ? 'is-unread'"
+               th:href="@{/bo/colocation/} + ${tenant.apartmentSharing.id} + '#tenant-message' + ${tenant.id}">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#message-square"/></svg>
+                <span th:text="${newMessage} ? 'Voir les messages non lus' : 'Voir la messagerie'">Voir la messagerie</span>
+            </a>
+            <div class="verdict" id="verdict" data-state="ok">
+                <span class="verdict__dot" aria-hidden="true"></span>
+                <span class="verdict__label" id="verdict-label">Aucun élément refusé</span>
+                <ul class="verdict__detail" id="verdict-detail" hidden></ul>
+            </div>
+            <div id="validation-status" hidden></div>
+        </div>
+    </header>
+
+    <div class="operator-comment" th:if="${!operatorComment.isEmpty()}">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#triangle-alert"/></svg>
+        <div>
+            <p class="operator-comment__label">Commentaire opérateur</p>
+            <p th:each="paragraph : ${operatorComment}" th:text="${paragraph}"></p>
+        </div>
+    </div>
+
+    <nav class="rail" aria-label="Documents du dossier">
+        <ol class="rail__list">
+            <th:block th:replace="~{bo/design/fragments :: doc-links('rail__item')}"/>
+        </ol>
+        <span class="rail__progress" aria-hidden="true"><i id="rail-progress"></i></span>
+        <span class="rail__counter" id="rail-counter" aria-hidden="true"></span>
+    </nav>
+</div>
+
+<main class="dossier class-message-link" id="documents" th:attr="data-name=${tenant.id}"
+      th:data-tenant-name="${tenant.fullName}">
+
+    <div id="monthly-sum-conflict" class="note note--warning note--page" role="alert" th:if="${monthlySumConflict == true}">
+        <p class="note__title">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#triangle-alert"/></svg>
+            Votre envoi n'a pas été enregistré
+        </p>
+        <p>
+            Un montant de revenu du locataire ou d'un garant a changé depuis l'ouverture du dossier.
+            Le dossier a été rechargé avec les montants actuels. Les modifications non enregistrées ont été annulées.
+            Vérifiez le dossier avant de l'envoyer à nouveau.
+        </p>
+    </div>
+
+    <blockquote class="tenant-note" th:if="${!clarification.isEmpty()}">
+        <p class="tenant-note__label">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#quote"/></svg>
+            Mot du locataire
+        </p>
+        <p th:each="paragraph : ${clarification}" th:text="${paragraph}"></p>
+    </blockquote>
+
+    <form id="processFileForm"
+          th:action="@{/bo/tenant/} + ${tenant.id} + '/processFile'"
+          th:method="post" th:object="${customMessage}">
+
+        <th:block th:each="messageItem, i : ${customMessage.messageItems}">
+            <section th:replace="~{bo/design/fragments :: doc(${messageItem}, ${'messageItems[' + i.index + ']'}, null)}"></section>
+        </th:block>
+
+        <th:block th:each="guarantorItem, k : ${customMessage.guarantorItems}">
+            <div class="group-head" th:if="${!guarantorItem.messageItems.isEmpty()}">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#shield-check"/></svg>
+                <h2 class="group-head__title">
+                    Documents du garant
+                    <span th:if="${guarantorItem.typeGuarantor != null}"
+                          th:text="'· ' + ${guarantorTypes[guarantorItem.typeGuarantor.name()]}"></span>
+                </h2>
+            </div>
+            <input th:field="*{guarantorItems[__${k.index}__].guarantorId}" type="hidden" th:if="${!guarantorItem.messageItems.isEmpty()}"/>
+            <th:block th:each="messageItem, i : ${guarantorItem.messageItems}">
+                <section th:replace="~{bo/design/fragments :: doc(${messageItem}, ${'guarantorItems[' + k.index + '].messageItems[' + i.index + ']'}, ${guarantorItem})}"></section>
+            </th:block>
+        </th:block>
+
+        <footer class="send" id="send">
+            <div class="send__recap">
+                <p class="send__eyebrow">Récapitulatif avant envoi</p>
+                <p class="send__summary" id="send-summary">Tous les documents sont conformes : le dossier sera validé.</p>
+                <ol class="recap">
+                    <th:block th:replace="~{bo/design/fragments :: doc-links('recap__item')}"/>
+                </ol>
+            </div>
+            <div class="send__actions">
+                <input type="hidden" name="timeSpent" id="timeSpent" value="0"/>
+                <button class="btn btn--primary btn--lg" id="validDecline" type="submit">
+                    <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#send"/></svg>
+                    Envoyer
+                    <span class="btn__keys" aria-hidden="true"><kbd>Ctrl</kbd><kbd>↵</kbd></span>
+                </button>
+                <button class="btn btn--secondary btn--lg" id="validDeclineAndClose" type="button">
+                    Envoyer et Fermer
+                </button>
+                <p class="send__hint">« Envoyer » enchaîne sur le dossier suivant.</p>
+            </div>
+        </footer>
+    </form>
+</main>
+
+<th:block th:replace="~{bo/design/layout :: foot}"/>
+<script src="/js/process-file.js"></script>
+<script src="/design/dossier.js"></script>
+
+</body>
+</html>

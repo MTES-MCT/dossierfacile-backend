@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: assets}"/>
+    <title th:replace="~{bo/design/layout :: title(${statusCode == 403} ? 'Accès refusé' : 'Page indisponible')}">DossierFacile</title>
+</head>
+<body class="page-error">
+
+<main class="oops">
+    <p class="oops__code" th:text="${statusCode}">404</p>
+    <h1 class="oops__title" th:text="${statusCode == 403} ? 'Vous n’avez pas accès à cette page' : 'Désolé, il n’y a rien à trouver par ici'">Désolé, il n’y a rien à trouver par ici</h1>
+    <p class="oops__text" th:if="${statusMessage}" th:text="${statusMessage}">Not Found</p>
+    <p class="oops__text" th:if="${errorMessage}" th:text="${errorMessage}">Détail de l’erreur</p>
+    <div class="oops__actions">
+        <a class="btn btn--primary" th:href="@{/bo}">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#house"/></svg>Revenir à l’accueil</a>
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="btn btn--ghost">Me déconnecter</button>
+        </form>
+    </div>
+</main>
+
+<script src="/design/app.js"></script>
+</body>
+</html>

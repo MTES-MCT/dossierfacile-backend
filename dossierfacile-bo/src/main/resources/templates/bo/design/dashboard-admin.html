@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: assets}"/>
+    <title th:replace="~{bo/design/layout :: title('Dossiers traités du jour')}">DossierFacile</title>
+</head>
+<body class="page-inner">
+
+<a class="skip-link" href="#main">Aller au contenu</a>
+<nav aria-label="Navigation principale" th:replace="~{bo/design/layout :: appnav('tools')}"></nav>
+
+<main class="page" id="main">
+    <header class="page-head">
+        <div class="page-head__text">
+            <p class="crumbs"><a th:href="@{/bo}"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-left"/></svg>Accueil</a></p>
+            <h1 class="page-title">Dossiers traités du jour</h1>
+            <p class="page-lede">Ce que chaque opérateur a traité depuis ce matin.</p>
+        </div>
+    </header>
+
+    <div class="cols cols--aside">
+        <section class="glass card" aria-labelledby="team-title">
+            <div class="card__head">
+                <h2 class="card__title" id="team-title">Par opérateur
+                    <span class="card__count" th:text="${#lists.size(listTreatedCountByOperator)}">8</span></h2>
+            </div>
+            <div class="empty" th:if="${#lists.isEmpty(listTreatedCountByOperator)}">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#coffee"/></svg>
+                <b>Aucun dossier traité aujourd’hui</b>
+                <p>Les compteurs se remplissent dès le premier dossier envoyé.</p>
+            </div>
+            <ol class="bars" data-bars th:unless="${#lists.isEmpty(listTreatedCountByOperator)}">
+                <li class="bars__row" th:each="row : ${listTreatedCountByOperator}" th:data-count="${row[1]}">
+                    <span class="bars__label" th:text="${row[0]}" th:title="${row[0]}">camille@dossierfacile.fr</span>
+                    <span class="bars__track" aria-hidden="true"><i></i></span>
+                    <span class="bars__value" th:text="${row[1]}">42</span>
+                </li>
+            </ol>
+        </section>
+
+        <section class="glass card" aria-label="Total de l’équipe">
+            <p class="figure" th:text="${dailyCount}">312</p>
+            <p th:text="${dailyCount > 1} ? 'dossiers traités aujourd’hui par l’équipe' : 'dossier traité aujourd’hui par l’équipe'">dossiers traités aujourd’hui par l’équipe</p>
+        </section>
+    </div>
+</main>
+
+<th:block th:replace="~{bo/design/layout :: foot}"/>
+</body>
+</html>

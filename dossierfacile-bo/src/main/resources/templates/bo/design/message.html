@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:remove="all"><title>Messages</title></head>
+<body>
+
+<!-- Loaded inside the « Messages » tab of the tenant account -->
+<div th:fragment="message" th:remove="tag">
+    <div class="cols cols--aside">
+        <section class="glass card" aria-label="Messages échangés">
+            <div class="card__head">
+                <h2 class="card__title"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#message-square"/></svg>
+                    Messagerie interne
+                    <span class="card__count" th:text="${#lists.size(messages)}">4</span></h2>
+            </div>
+            <div class="empty" th:if="${#lists.isEmpty(messages)}">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#message-square"/></svg>
+                <b>Aucun message échangé</b>
+                <p>Les messages envoyés au locataire et ses réponses apparaîtront ici.</p>
+            </div>
+            <ol class="thread" th:id="'messageArea' + ${tenant.id}" th:unless="${#lists.isEmpty(messages)}">
+                <li class="msg" th:each="item : ${messages}" th:classappend="${item.fromUser == null} ? 'msg--us' : 'msg--them'">
+                    <p class="msg__meta">
+                        <b th:text="${item.fromUser == null} ? 'DossierFacile' : (${#strings.isEmpty(tenant.fullName)} ? 'Le locataire' : ${tenant.fullName})">DossierFacile</b>
+                        <time th:text="${#temporals.format(item.creationDateTime, 'dd/MM/yyyy à HH:mm')}">02/03/2026 à 10:12</time>
+                    </p>
+                    <div class="msg__body" th:utext="${item.messageBody}">Bonjour…</div>
+                </li>
+            </ol>
+        </section>
+
+        <section class="glass card" aria-label="Nouveau message">
+            <div class="card__head"><h2 class="card__title">Écrire au locataire</h2></div>
+            <form class="form" th:object="${message}" th:method="post" th:id="'messageForm' + ${tenant.id}"
+                  th:action="@{/bo/message/new/{id}(id=${tenant.id})}" data-ajax data-done="Message envoyé au locataire">
+                <div class="field">
+                    <label class="field__label" for="message" th:for="'message' + ${tenant.id}">Votre message</label>
+                    <textarea class="textarea" rows="10" lang="fr" required id="message" th:id="'message' + ${tenant.id}" th:field="*{message}"></textarea>
+                </div>
+                <div class="form__actions">
+                    <span class="field__hint"><kbd>Ctrl</kbd> <kbd>Entrée</kbd> pour envoyer</span>
+                    <button type="submit" class="btn btn--primary">
+                        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#send"/></svg>Envoyer</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <div style="margin-top: var(--gap)" th:data-load="@{/bo/message/tenant/{id}/brevo-history(id=${tenant.id})}">
+        <p class="loading">Chargement de l’historique des e-mails…</p>
+    </div>
+</div>
+
+</body>
+</html>

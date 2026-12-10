@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: assets}"/>
+    <title th:replace="~{bo/design/layout :: title('Comptes propriétaires')}">DossierFacile</title>
+</head>
+<body class="page-inner">
+
+<a class="skip-link" href="#main">Aller au contenu</a>
+<nav aria-label="Navigation principale" th:replace="~{bo/design/layout :: appnav('tools')}"></nav>
+
+<main class="page" id="main">
+    <header class="page-head">
+        <div class="page-head__text">
+            <p class="crumbs"><a th:href="@{/bo}"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-left"/></svg>Accueil</a></p>
+            <h1 class="page-title">Comptes propriétaires</h1>
+            <p class="page-lede">Retrouvez un bailleur par son e-mail, son prénom ou son nom.</p>
+        </div>
+    </header>
+
+    <section class="glass card" aria-label="Recherche">
+        <form class="form--inline" method="get" th:action="@{/bo/owners}" role="search">
+            <div class="field">
+                <label class="field__label" for="ownerEmail">E-mail</label>
+                <input class="input" type="text" id="ownerEmail" name="ownerEmail" th:value="${ownerEmail}" autocomplete="off"/>
+            </div>
+            <div class="field">
+                <label class="field__label" for="ownerFirstname">Prénom</label>
+                <input class="input" type="text" id="ownerFirstname" name="ownerFirstname" th:value="${ownerFirstname}" autocomplete="off"/>
+            </div>
+            <div class="field">
+                <label class="field__label" for="ownerLastname">Nom</label>
+                <input class="input" type="text" id="ownerLastname" name="ownerLastname" th:value="${ownerLastname}" autocomplete="off"/>
+            </div>
+            <button type="submit" class="btn btn--primary">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#search"/></svg>
+                Rechercher
+            </button>
+        </form>
+    </section>
+
+    <section class="glass card" style="margin-top: var(--gap)" aria-labelledby="results-title">
+        <div class="empty" th:if="${!hasSearchCriteria}">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#building-2"/></svg>
+            <b>Saisissez au moins un critère</b>
+            <p>Les comptes propriétaires correspondants s’afficheront ici.</p>
+        </div>
+        <div class="empty" th:if="${hasSearchCriteria and owners.isEmpty()}">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#file-search"/></svg>
+            <b>Aucun compte propriétaire ne correspond</b>
+            <p>Vérifiez l’orthographe ou essayez avec un seul critère.</p>
+        </div>
+        <th:block th:if="${hasSearchCriteria and !owners.isEmpty()}">
+            <div class="card__head">
+                <h2 class="card__title" id="results-title">Résultats
+                    <span class="card__count" th:text="${owners.totalElements}">12</span></h2>
+            </div>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Propriétaire</th>
+                        <th scope="col">E-mail</th>
+                        <th scope="col">Compte créé le</th>
+                        <th scope="col" class="num">Id</th>
+                        <th scope="col"><span class="sr-only">Ouvrir</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="owner : ${owners}">
+                        <td class="table__main" th:with="ownerName=${#strings.trim((owner.firstName ?: '') + ' ' + (owner.lastName ?: ''))}">
+                            <span th:unless="${#strings.isEmpty(ownerName)}" th:text="${ownerName}">Jeanne Martin</span>
+                            <span class="muted" th:if="${#strings.isEmpty(ownerName)}">Nom non renseigné</span>
+                        </td>
+                        <td th:text="${owner.email}">jeanne@example.fr</td>
+                        <td class="nowrap" th:text="${owner.creationDateTime != null} ? ${#temporals.format(owner.creationDateTime, 'dd/MM/yyyy')} : '—'">02/03/2025</td>
+                        <td class="num mono" th:text="${owner.id}">123</td>
+                        <td class="actions">
+                            <a class="rowlink" th:href="@{/bo/owners/{id}(id=${owner.id})}" th:aria-label="'Ouvrir le compte de ' + ${owner.email}" title="Ouvrir le compte">
+                                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-right"/></svg></a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <th:block th:with="listUrl=@{/bo/owners(ownerEmail=${ownerEmail},ownerFirstname=${ownerFirstname},ownerLastname=${ownerLastname})}">
+                <nav aria-label="Pagination" th:replace="~{bo/design/pager :: pager(${owners}, ${listUrl + '&page='}, ${paginationMaxPages})}"></nav>
+            </th:block>
+        </th:block>
+    </section>
+</main>
+
+<th:block th:replace="~{bo/design/layout :: foot}"/>
+</body>
+</html>

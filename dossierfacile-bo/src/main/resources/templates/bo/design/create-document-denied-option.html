@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: assets}"/>
+    <title th:replace="~{bo/design/layout :: title('Nouveau message de refus')}">DossierFacile</title>
+</head>
+<body class="page-inner">
+
+<a class="skip-link" href="#main">Aller au contenu</a>
+<nav aria-label="Navigation principale" th:replace="~{bo/design/layout :: appnav('tools')}"></nav>
+
+<main class="page page--narrow" id="main">
+    <header class="page-head">
+        <div class="page-head__text">
+            <p class="crumbs"><a th:href="@{/bo/documentDeniedOptions}"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-left"/></svg>Messages de refus</a></p>
+            <h1 class="page-title">Nouveau message de refus</h1>
+        </div>
+    </header>
+
+    <section class="glass card">
+        <form class="form" th:method="post" th:action="@{/bo/documentDeniedOptions}" th:object="${documentDeniedOption}">
+            <div class="form__row">
+                <div class="field">
+                    <label class="field__label" for="documentCategory">Type de document</label>
+                    <select class="select" name="documentCategory" id="documentCategory" data-category>
+                        <option th:value="${documentNullCategory}">Pour tous les documents</option>
+                        <option th:each="category : ${documentCategories}" th:value="${category}" th:text="${category}">IDENTIFICATION</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="documentSubCategory">Sous-type de document</label>
+                    <select class="select" name="documentSubCategory" id="documentSubCategory" data-sub-category>
+                        <option th:value="${documentUndefinedCategory}">Pour tous les documents</option>
+                        <option th:each="category : ${documentSubCategories}" th:value="${category}" th:text="${category}">FRENCH_PASSPORT</option>
+                    </select>
+                </div>
+            </div>
+            <div class="field">
+                <label class="field__label" for="documentUserType">Personne concernée</label>
+                <select class="select" name="documentUserType" id="documentUserType" style="max-width: 320px">
+                    <option value="all">Pour toutes les personnes</option>
+                    <option th:each="type : ${documentUserTypes}" th:value="${type}"
+                            th:text="${documentLabelUtils.getDocumentUserTypeLabel(type)}">Locataire</option>
+                </select>
+            </div>
+            <div class="field">
+                <label class="field__label" for="messageValue">Message</label>
+                <textarea class="textarea" id="messageValue" rows="5" required th:field="*{messageValue}"></textarea>
+                <div class="field__hint">
+                    Le format <a href="https://www.markdownguide.org/basic-syntax" target="_blank" rel="noopener noreferrer">Markdown</a> est accepté :
+                    <ul>
+                        <li>un lien : <code>[texte du lien](adresse)</code></li>
+                        <li>en italique : <code>*texte*</code> — en gras : <code>**texte**</code></li>
+                    </ul>
+                    Les repères <code>{mois}</code>, <code>{moisN-1}</code>, <code>{moisN-2}</code> et <code>{moisN-3}</code> seront remplacés par
+                    <b th:text="${monthN}">décembre</b>, <b th:text="${monthN1}">novembre</b>, <b th:text="${monthN2}">octobre</b> et <b th:text="${monthN3}">septembre</b>.
+                </div>
+            </div>
+            <div class="form__actions">
+                <a class="btn btn--ghost" th:href="@{/bo/documentDeniedOptions}">Annuler</a>
+                <button type="submit" class="btn btn--primary">Créer le message</button>
+            </div>
+        </form>
+    </section>
+</main>
+
+<th:block th:replace="~{bo/design/layout :: foot}"/>
+</body>
+</html>

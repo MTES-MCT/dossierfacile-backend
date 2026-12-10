@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:remove="all"><title>Pagination</title></head>
+<body>
+
+<!-- base is the address of the list with its filters, ending with "page=" -->
+<nav th:fragment="pager(items, base, maxPages)" class="pager" aria-label="Pagination"
+     th:if="${T(java.lang.Math).min(maxPages, items.totalPages) > 1}"
+     th:with="total=${T(java.lang.Math).min(maxPages, items.totalPages)}, current=${items.number + 1}">
+    <a th:href="${base + 1}" th:classappend="${current == 1} ? 'is-disabled'" aria-label="Première page">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#chevrons-left"/></svg></a>
+    <a th:href="${base + (current - 1)}" th:classappend="${current == 1} ? 'is-disabled'" aria-label="Page précédente">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#chevron-left"/></svg></a>
+    <th:block th:each="page : ${#numbers.sequence(1, total)}">
+        <a th:href="${base + page}" th:text="${page}" th:aria-current="${page == current} ? 'page'"
+           th:aria-label="'Page ' + ${page}">1</a>
+    </th:block>
+    <a th:href="${base + (current + 1)}" th:classappend="${current >= total} ? 'is-disabled'" aria-label="Page suivante">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#chevron-right"/></svg></a>
+    <a th:href="${base + total}" th:classappend="${current >= total} ? 'is-disabled'" aria-label="Dernière page">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#chevrons-right"/></svg></a>
+</nav>
+
+</body>
+</html>

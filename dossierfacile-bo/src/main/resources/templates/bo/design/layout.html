@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <title th:fragment="title(title)" th:text="${title} + ' · DossierFacile'">DossierFacile</title>
+    <th:block th:fragment="assets">
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <link rel="icon" type="image/png" href="/assets/images/favicons/android-chrome-192x192.png"/>
+    <script>
+        (function () {
+            var root = document.documentElement;
+            var stored = null;
+            try { stored = localStorage.getItem('fr-theme'); } catch (e) { /* storage unavailable */ }
+            root.dataset.theme = stored || root.dataset.defaultTheme || 'light';
+        })();
+    </script>
+    <link rel="stylesheet" href="/design/base.css"/>
+    <link rel="stylesheet" href="/design/verre.css"/>
+    <link rel="stylesheet" href="/design/pages.css"/>
+    </th:block>
+</head>
+
+<body>
+
+<nav th:fragment="appnav(active)" class="appnav" aria-label="Navigation principale">
+    <a class="brand" th:href="@{/bo}" aria-label="DossierFacile, accueil du back-office">
+        <span class="brand__mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="brand__name">Dossier<b>Facile</b></span>
+        <span class="brand__tag">back-office</span>
+    </a>
+
+    <ul class="appnav__links">
+        <li>
+            <a th:href="@{/bo}" th:aria-current="${active == 'home'} ? 'page'">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#house"/></svg>
+                <span>Accueil</span>
+            </a>
+        </li>
+        <li>
+            <a th:href="@{/bo/nextApplication}" th:aria-current="${active == 'dossier'} ? 'page'">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#file-check-2"/></svg>
+                <span>Traiter</span>
+            </a>
+        </li>
+        <li>
+            <a th:href="@{/bo/dashboard}" th:aria-current="${active == 'activity'} ? 'page'">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#chart-column"/></svg>
+                <span>Mon activité</span>
+            </a>
+        </li>
+        <li sec:authorize="hasRole('SUPPORT')">
+            <details class="menu" th:classappend="${active == 'tools'} ? 'is-active'">
+                <summary>
+                    <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#layout-dashboard"/></svg>
+                    <span>Outils</span>
+                    <svg class="icon menu__chevron" aria-hidden="true"><use href="/design/icons.svg#chevron-down"/></svg>
+                </summary>
+                <div class="menu__panel">
+                    <section class="menu__group">
+                        <h3 class="menu__title">Support</h3>
+                        <a class="menu__item" th:href="@{/bo/owners}">
+                            <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#building-2"/></svg></span>
+                            <span><b>Comptes propriétaires</b><small>Retrouver un bailleur et ses logements</small></span>
+                        </a>
+                        <a class="menu__item" th:href="@{/bo/regroup}">
+                            <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#merge"/></svg></span>
+                            <span><b>Regrouper deux locataires</b><small>Réunir deux dossiers en couple ou en colocation</small></span>
+                        </a>
+                    </section>
+                    <section class="menu__group" sec:authorize="hasRole('MANAGER')">
+                        <h3 class="menu__title">Pilotage</h3>
+                        <a class="menu__item" th:href="@{/bo/dashboard/all}">
+                            <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#users"/></svg></span>
+                            <span><b>Dossiers traités du jour</b><small>Le tableau de bord de l’équipe</small></span>
+                        </a>
+                        <a class="menu__item" th:href="@{/bo/admin/process/capacities}">
+                            <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#gauge"/></svg></span>
+                            <span><b>Capacités de traitement</b><small>Régler le débit de la file d’attente</small></span>
+                        </a>
+                        <a class="menu__item" th:href="@{/bo/users}">
+                            <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#users-round"/></svg></span>
+                            <span><b>Utilisateurs du back-office</b><small>Comptes et droits des opérateurs</small></span>
+                        </a>
+                        <a class="menu__item" th:href="@{/bo/documentDeniedOptions}">
+                            <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#message-square-text"/></svg></span>
+                            <span><b>Messages de refus</b><small>Les motifs proposés aux opérateurs</small></span>
+                        </a>
+                    </section>
+                    <section class="menu__group" sec:authorize="hasRole('ADMIN')">
+                        <h3 class="menu__title">Administration</h3>
+                        <a class="menu__item" th:href="@{/bo/userApi}">
+                            <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#plug"/></svg></span>
+                            <span><b>Partenaires API</b><small>Comptes partenaires et webhooks</small></span>
+                        </a>
+                        <a class="menu__item" th:href="@{/bo/feature-flags}">
+                            <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#flag"/></svg></span>
+                            <span><b>Feature flags</b><small>Activer ou couper une fonctionnalité</small></span>
+                        </a>
+                    </section>
+                </div>
+            </details>
+        </li>
+    </ul>
+
+    <form class="search" sec:authorize="hasRole('SUPPORT')" method="get" th:action="@{/bo/searchTenant}" role="search">
+        <label class="sr-only" for="tenant-search">Rechercher un locataire</label>
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#search"/></svg>
+        <input id="tenant-search" name="email" type="search" required autocomplete="off"
+               placeholder="Rechercher un locataire…" th:value="${searchTerm}"/>
+        <kbd aria-hidden="true">/</kbd>
+    </form>
+
+    <div class="appnav__tools">
+        <span class="today-count" th:if="${stats != null and active == 'dossier'}"
+              th:title="${stats.today} + ' dossier(s) traité(s) aujourd’hui'">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#circle-check"/></svg>
+            <b th:text="${stats.today}">0</b><span> aujourd’hui</span>
+        </span>
+
+        <a class="switch-design" id="switchToOldDesign" href="?design=ancien"
+           title="Revenir à l’ancien design" aria-label="Revenir à l’ancien design">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-left-right"/></svg>
+            <span>Ancien design</span>
+        </a>
+
+        <a class="iconbtn" id="reportProblemHeader" target="_blank" rel="noopener noreferrer"
+           href="https://dossierfacile.notion.site/42a6cd6935b9809ab61ccd8f3b96ad29?pvs=105"
+           title="Signaler un problème" aria-label="Signaler un problème">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#bug"/></svg>
+        </a>
+        <button type="button" class="iconbtn" data-theme-toggle
+                aria-label="Basculer entre thème clair et thème sombre" title="Thème clair / sombre">
+            <svg class="icon icon--moon" aria-hidden="true"><use href="/design/icons.svg#moon"/></svg>
+            <svg class="icon icon--sun" aria-hidden="true"><use href="/design/icons.svg#sun"/></svg>
+        </button>
+        <button type="button" class="iconbtn" data-dialog-open="shortcuts"
+                aria-label="Afficher les raccourcis clavier" title="Raccourcis clavier ( ? )">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#keyboard"/></svg>
+        </button>
+
+        <span class="me" th:with="firstName=${#authentication.principal.firstName}">
+            <span class="me__avatar" aria-hidden="true"
+                  th:text="${#strings.isEmpty(firstName)} ? '·' : ${#strings.toUpperCase(#strings.substring(firstName, 0, 1))}">C</span>
+            <span class="me__name" th:text="${firstName}">Camille</span>
+        </span>
+        <form class="logout" th:method="post" th:action="@{/logout}">
+            <button type="submit" class="iconbtn" aria-label="Me déconnecter" title="Me déconnecter">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#log-out"/></svg>
+            </button>
+        </form>
+    </div>
+</nav>
+
+<!-- Links to the other back-office screens, grouped the way the roles see them. -->
+<div th:fragment="tools" class="tools">
+    <section class="tools__group" sec:authorize="hasRole('SUPPORT')">
+        <h3 class="tools__title">Support</h3>
+        <a class="tool" th:href="@{/bo/owners}" id="displayOwner">
+            <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#building-2"/></svg></span>
+            <span class="tool__label">Comptes propriétaires</span>
+            <span class="tool__hint">Retrouver un bailleur et ses logements</span>
+        </a>
+        <a class="tool" th:href="@{/bo/regroup}" id="nextApplication3">
+            <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#merge"/></svg></span>
+            <span class="tool__label">Regrouper deux locataires</span>
+            <span class="tool__hint">Réunir deux dossiers en couple ou en colocation</span>
+        </a>
+    </section>
+    <section class="tools__group" sec:authorize="hasRole('MANAGER')">
+        <h3 class="tools__title">Pilotage</h3>
+        <a class="tool" th:href="@{/bo/dashboard/all}" id="dashboardAll">
+            <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#chart-column"/></svg></span>
+            <span class="tool__label">Dossiers traités du jour</span>
+            <span class="tool__hint">Le tableau de bord de l’équipe</span>
+        </a>
+        <a class="tool" th:href="@{/bo/admin/process/capacities}" id="boProcessCapacity">
+            <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#gauge"/></svg></span>
+            <span class="tool__label">Capacités de traitement</span>
+            <span class="tool__hint">Régler le débit de la file d’attente</span>
+        </a>
+        <a class="tool" th:href="@{/bo/users}" id="boUsersListing">
+            <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#users-round"/></svg></span>
+            <span class="tool__label">Utilisateurs du back-office</span>
+            <span class="tool__hint">Comptes et droits des opérateurs</span>
+        </a>
+        <a class="tool" th:href="@{/bo/documentDeniedOptions}" id="editMessages">
+            <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#message-square-text"/></svg></span>
+            <span class="tool__label">Éditer les messages</span>
+            <span class="tool__hint">Les motifs de refus proposés aux opérateurs</span>
+        </a>
+    </section>
+    <section class="tools__group" sec:authorize="hasRole('ADMIN')">
+        <h3 class="tools__title">Administration</h3>
+        <a class="tool" th:href="@{/bo/userApi}" id="userApi">
+            <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#plug"/></svg></span>
+            <span class="tool__label">Partenaires API</span>
+            <span class="tool__hint">Comptes partenaires et webhooks</span>
+        </a>
+        <a class="tool" th:href="@{/bo/feature-flags}" id="feature-flags">
+            <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#flag"/></svg></span>
+            <span class="tool__label">Feature flags</span>
+            <span class="tool__hint">Activer ou couper une fonctionnalité</span>
+        </a>
+    </section>
+</div>
+
+<!-- Waiting-time distribution of the queue, for managers (same figures as the current home page). -->
+<section th:fragment="queue-insight" class="insight" sec:authorize="hasRole('MANAGER')"
+         th:if="${!#lists.isEmpty(toProcessFullyWatermarkedTenantWaitingTimeBuckets) or numberOfTenantsWithWatermarkPdfFailure > 0}">
+    <h3 class="insight__title">Répartition de l’attente</h3>
+    <ol class="insight__rows" th:if="${!#lists.isEmpty(toProcessFullyWatermarkedTenantWaitingTimeBuckets)}">
+        <li class="insight__row" th:each="bucket : ${toProcessFullyWatermarkedTenantWaitingTimeBuckets}"
+            th:data-count="${bucket.tenantCount}">
+            <span class="insight__bar" aria-hidden="true"><i></i></span>
+            <span class="insight__count"><b th:text="${bucket.tenantCount}">1</b> dossier<span th:if="${bucket.tenantCount > 1}">s</span></span>
+            <span class="insight__range"
+                  th:with="oldest=${T(fr.gouv.bo.utils.DateFormatUtil).formatRelativeToNow(bucket.bucketMinLastUpdateDate)},
+                           newest=${T(fr.gouv.bo.utils.DateFormatUtil).formatRelativeToNow(bucket.bucketMaxLastUpdateDate)}"
+                  th:title="'Du plus ancien au plus récent : ' + ${T(fr.gouv.bo.utils.DateFormatUtil).formatPreciselyRelativeToNow(bucket.bucketMinLastUpdateDate)} + ' → ' + ${T(fr.gouv.bo.utils.DateFormatUtil).formatPreciselyRelativeToNow(bucket.bucketMaxLastUpdateDate)}"
+                  th:text="${oldest == newest} ? 'déposé ' + ${oldest} : 'déposés entre ' + ${oldest} + ' et ' + ${newest}"></span>
+        </li>
+    </ol>
+    <p class="insight__alert" th:if="${numberOfTenantsWithWatermarkPdfFailure > 0}">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#triangle-alert"/></svg>
+        <span th:text="${numberOfTenantsWithWatermarkPdfFailure} + ' dossier(s) avec au moins un PDF en erreur'"></span>
+    </p>
+</section>
+
+<!-- Tips shown one at a time on the home pages (home.js picks the tip of the day). -->
+<ul th:fragment="tips" class="tips" data-tips>
+    <li><kbd>Ctrl</kbd> <kbd>Entrée</kbd> ouvre le dossier suivant depuis l’accueil, et envoie le dossier en cours.</li>
+    <li>Sur un dossier, <kbd>J</kbd> et <kbd>K</kbd> font défiler les documents sans toucher à la souris.</li>
+    <li>La pastille en haut du dossier change dès qu’un motif est coché : survolez-la pour relire vos refus avant d’envoyer.</li>
+    <li>Tapez <kbd>/</kbd> pour chercher un locataire depuis n’importe quelle page.</li>
+    <li><kbd>T</kbd> bascule entre le thème clair et le thème sombre. Vos yeux vous diront merci en fin de journée.</li>
+    <li>Le récapitulatif en bas du dossier liste chaque document et son verdict : un dernier coup d’œil avant « Envoyer ».</li>
+    <li>Un oubli ? <kbd>?</kbd> affiche tous les raccourcis clavier.</li>
+</ul>
+
+<div th:fragment="foot" th:remove="tag">
+    <output class="toasts" id="toasts" aria-live="polite"></output>
+
+    <dialog class="dialog dialog--shortcuts" id="shortcuts" aria-labelledby="shortcuts-title">
+        <header class="dialog__head">
+            <h2 class="dialog__title" id="shortcuts-title">Raccourcis clavier</h2>
+            <button type="button" class="iconbtn" data-dialog-close aria-label="Fermer">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#x"/></svg>
+            </button>
+        </header>
+        <div class="dialog__body">
+            <dl class="keys">
+                <div><dt><kbd>Ctrl</kbd><kbd>Entrée</kbd></dt><dd>Traiter un dossier (accueil) · Envoyer (dossier)</dd></div>
+                <div><dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Document suivant · précédent</dd></div>
+                <div><dt><kbd>/</kbd></dt><dd>Rechercher un locataire</dd></div>
+                <div><dt><kbd>T</kbd></dt><dd>Thème clair / sombre</dd></div>
+                <div><dt><kbd>?</kbd></dt><dd>Afficher cette aide</dd></div>
+            </dl>
+        </div>
+    </dialog>
+
+    <dialog class="dialog dialog--sm" id="confirm" aria-labelledby="confirm-title">
+        <div class="dialog__body">
+            <h2 class="dialog__title" id="confirm-title">Confirmer</h2>
+            <p class="dialog__text" data-confirm-text></p>
+        </div>
+        <footer class="dialog__foot">
+            <button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button>
+            <button type="button" class="btn btn--primary" data-confirm-accept>Confirmer</button>
+        </footer>
+    </dialog>
+
+    <script src="/webjars/jquery/3.5.1/jquery.min.js"></script>
+    <script src="/design/app.js"></script>
+    <script src="/design/pages.js"></script>
+    <script src="/design/verre.js"></script>
+</div>
+
+</body>
+</html>

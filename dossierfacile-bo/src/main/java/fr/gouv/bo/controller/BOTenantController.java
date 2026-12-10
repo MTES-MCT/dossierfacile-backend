@@ -1,5 +1,6 @@
 package fr.gouv.bo.controller;
 
+import fr.dossierfacile.common.config.xss.XssRequestWrapper;
 import fr.dossierfacile.common.entity.*;
 import fr.dossierfacile.common.enums.*;
 import fr.dossierfacile.common.model.apartment_sharing.ApplicationModel;
@@ -10,6 +11,7 @@ import fr.gouv.bo.security.BOAccessDenied;
 import fr.gouv.bo.security.BOApplicationAccessService;
 import fr.gouv.bo.security.UserPrincipal;
 import fr.gouv.bo.service.*;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +21,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.util.WebUtils;
 
 import java.util.*;
 
@@ -296,12 +299,15 @@ public class BOTenantController {
     public String addOperatorComment(@PathVariable("id") Long tenantId,
             @RequestParam String comment,
             @RequestParam(value = "returnTo", required = false) String returnTo,
-            @AuthenticationPrincipal UserPrincipal principal) {
+            @AuthenticationPrincipal UserPrincipal principal,
+            HttpServletRequest request) {
 
         Tenant tenant = requireTenant(tenantId);
         applicationAccessService.checkTenantAccess(principal, tenant.getId());
 
-        tenantService.addOperatorComment(principal, tenant.getId(), comment);
+        XssRequestWrapper sanitizedRequest = WebUtils.getNativeRequest(request, XssRequestWrapper.class);
+        String multilineComment = sanitizedRequest == null ? comment : sanitizedRequest.getParameterKeepingLineBreaks("comment");
+        tenantService.addOperatorComment(principal, tenant.getId(), multilineComment);
         if ("processFile".equals(returnTo)) {
             return REDIRECT_BO_HOME + "/tenant/" + tenant.getId() + "/processFile";
         }

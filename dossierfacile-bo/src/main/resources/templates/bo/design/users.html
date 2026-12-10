@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: assets}"/>
+    <title th:replace="~{bo/design/layout :: title('Utilisateurs du back-office')}">DossierFacile</title>
+</head>
+<body class="page-inner">
+
+<a class="skip-link" href="#main">Aller au contenu</a>
+<nav aria-label="Navigation principale" th:replace="~{bo/design/layout :: appnav('tools')}"></nav>
+
+<main class="page" id="main">
+    <header class="page-head">
+        <div class="page-head__text">
+            <p class="crumbs"><a th:href="@{/bo}"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-left"/></svg>Accueil</a></p>
+            <h1 class="page-title">Utilisateurs du back-office</h1>
+            <p class="page-lede">Les comptes des opérateurs et leurs droits.</p>
+        </div>
+    </header>
+
+    <section class="glass card" aria-labelledby="add-title">
+        <div class="card__head"><h2 class="card__title" id="add-title">
+            <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#user-plus"/></svg>Ajouter un utilisateur</h2></div>
+        <form class="form--inline" th:method="post" th:action="@{/bo/users}" th:object="${email}">
+            <div class="field">
+                <label class="field__label" for="email">Adresse e-mail</label>
+                <input class="input" type="email" id="email" required placeholder="prenom.nom@beta.gouv.fr" autocomplete="off"
+                       th:field="*{email}" th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'"/>
+            </div>
+            <button type="submit" name="action" value="ROLE_OPERATOR" class="btn btn--primary" sec:authorize="hasAnyRole('ADMIN','MANAGER')">Créer un opérateur</button>
+            <button type="submit" name="action" value="ROLE_ADMIN" class="btn btn--secondary" sec:authorize="hasRole('ADMIN')">Créer un administrateur</button>
+            <p class="field__error" style="flex-basis: 100%" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">Adresse invalide</p>
+        </form>
+    </section>
+
+    <section class="glass card" style="margin-top: var(--gap)" aria-labelledby="users-title">
+        <div class="card__head">
+            <h2 class="card__title" id="users-title">Comptes
+                <span class="card__count" th:text="${#lists.size(users)}">24</span></h2>
+        </div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th scope="col">Utilisateur</th>
+                    <th scope="col">Droits</th>
+                    <th scope="col">Ajouter un droit</th>
+                    <th scope="col" class="num">Id</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="user : ${users}">
+                    <td class="table__main" th:text="${user.email}">camille@dossierfacile.fr</td>
+                    <td>
+                        <div class="badges">
+                            <form th:each="role : ${user.userRoles}" th:method="delete"
+                                  th:action="@{/bo/users/{email}/roles/{role}(email=${user.email},role=${role.role})}"
+                                  data-confirm-title="Retirer ce droit ?" data-confirm-label="Retirer" data-confirm-tone="danger"
+                                  th:data-confirm="'Le droit ' + ${role.role} + ' sera retiré à ' + ${user.email} + '.'">
+                                <span class="badge badge--plain" style="gap: 4px"
+                                      th:styleappend="${availableRoles.contains(role.role)} ? 'padding-right: 3px'">
+                                    <span th:text="${#strings.replace(role.role, 'ROLE_', '')}">OPERATOR</span>
+                                    <button type="submit" class="rowlink rowlink--danger" style="width: 22px; height: 22px"
+                                            th:if="${availableRoles.contains(role.role)}"
+                                            th:aria-label="'Retirer le droit ' + ${role.role} + ' à ' + ${user.email}" title="Retirer ce droit">
+                                        <svg class="icon" aria-hidden="true" style="width: 12px; height: 12px"><use href="/design/icons.svg#x"/></svg>
+                                    </button>
+                                </span>
+                            </form>
+                        </div>
+                    </td>
+                    <td>
+                        <form style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center" th:method="post"
+                              th:action="@{/bo/users/{email}/roles(email=${user.email})}">
+                            <label class="sr-only" for="role" th:for="'role-' + ${user.id}" th:text="'Droit à ajouter à ' + ${user.email}">Droit</label>
+                            <select class="select select--sm" name="role" id="role" th:id="'role-' + ${user.id}" style="width: auto; min-width: 120px; flex: 0 1 150px">
+                                <option th:each="ar : ${availableRolesDto}" th:value="${ar.value}" th:text="${ar.displayValue}">Opérateur</option>
+                            </select>
+                            <button type="submit" class="btn btn--ghost btn--sm">
+                                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#plus"/></svg>Ajouter</button>
+                        </form>
+                    </td>
+                    <td class="num mono" th:text="${user.id}">12</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<th:block th:replace="~{bo/design/layout :: foot}"/>
+</body>
+</html>

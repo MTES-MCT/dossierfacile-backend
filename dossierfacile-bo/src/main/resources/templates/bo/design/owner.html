@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      data-default-theme="light">
+<head>
+    <th:block th:replace="~{bo/design/layout :: assets}"/>
+    <title th:replace="~{bo/design/layout :: title(${owner.email})}">DossierFacile</title>
+</head>
+<body class="page-inner">
+
+<a class="skip-link" href="#main">Aller au contenu</a>
+<nav aria-label="Navigation principale" th:replace="~{bo/design/layout :: appnav('tools')}"></nav>
+
+<main class="page" id="main">
+    <header class="page-head">
+        <div class="page-head__text">
+            <p class="crumbs"><a th:href="@{/bo/owners}"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-left"/></svg>Comptes propriétaires</a></p>
+            <h1 class="page-title" th:text="${#strings.isEmpty(owner.firstName) and #strings.isEmpty(owner.lastName)} ? ${owner.email} : ${(owner.firstName ?: '') + ' ' + (owner.lastName ?: '')}">Jeanne Martin</h1>
+            <p class="page-lede">Compte propriétaire</p>
+        </div>
+    </header>
+
+    <div class="cols cols--aside">
+        <section class="glass card" aria-labelledby="properties-title">
+            <div class="card__head">
+                <h2 class="card__title" id="properties-title">Logements
+                    <span class="card__count" th:text="${#lists.size(owner.properties)}">2</span></h2>
+            </div>
+            <div class="empty" th:if="${#lists.isEmpty(owner.properties)}">
+                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#house"/></svg>
+                <b>Aucun logement</b>
+                <p>Ce propriétaire n’a pas encore ajouté de logement.</p>
+            </div>
+            <div class="table-wrap" th:unless="${#lists.isEmpty(owner.properties)}">
+                <table class="table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Nom</th>
+                        <th scope="col">Adresse</th>
+                        <th scope="col">Créé le</th>
+                        <th scope="col" class="num">Id</th>
+                        <th scope="col"><span class="sr-only">Ouvrir</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="property : ${owner.properties}">
+                        <td class="table__main" th:text="${property.name} ?: '—'">T2 Lyon 7</td>
+                        <td th:text="${property.address} ?: '—'">12 rue de la Paix</td>
+                        <td class="nowrap" th:text="${property.creationDateTime} ?: '—'">2025-03-02</td>
+                        <td class="num mono" th:text="${property.id}">45</td>
+                        <td class="actions">
+                            <a class="rowlink" th:href="@{/bo/properties/{id}(id=${property.id})}" th:aria-label="'Ouvrir le logement ' + ${property.id}" title="Ouvrir le logement">
+                                <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#arrow-right"/></svg></a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="glass card" aria-labelledby="owner-title">
+            <div class="card__head"><h2 class="card__title" id="owner-title">Le propriétaire</h2></div>
+            <dl class="kv kv--compact">
+                <dt>Prénom</dt><dd th:text="${owner.firstName} ?: '—'">Jeanne</dd>
+                <dt>Nom</dt><dd th:text="${owner.lastName} ?: '—'">Martin</dd>
+                <dt>E-mail</dt><dd th:text="${owner.email}">jeanne@example.fr</dd>
+                <dt>Id</dt><dd class="mono" th:text="${owner.id}">123</dd>
+            </dl>
+        </section>
+    </div>
+</main>
+
+<th:block th:replace="~{bo/design/layout :: foot}"/>
+</body>
+</html>

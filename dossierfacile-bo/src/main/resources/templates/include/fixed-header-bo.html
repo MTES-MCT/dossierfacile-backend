@@ -41,6 +41,13 @@
       </div>
       <div class="col d-flex justify-content-end align-items-center me-4">
         <a
+          th:if="${newDesignAvailable}"
+          th:href="@{/bo(design='nouveau')}"
+          class="profile fixed-header-link"
+          id="switchToNewDesign"
+          title="Passer au nouveau design"
+        ><i class="fa fa-exchange" aria-hidden="true"></i> Nouveau design</a>
+        <a
           href="https://dossierfacile.notion.site/42a6cd6935b9809ab61ccd8f3b96ad29?pvs=105"
           class="profile fixed-header-link"
           id="reportProblemHeader"
