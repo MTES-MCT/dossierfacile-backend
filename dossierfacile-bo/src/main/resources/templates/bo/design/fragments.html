@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:remove="all"><title>Fragments du traitement</title></head>
 <body>
 
 <!--
@@ -28,7 +29,7 @@
                 Voir les métadonnées techniques
             </button>
         </div>
-        <iframe class="viewer-frame" loading="lazy" th:if="${hasDocument}"
+        <iframe class="viewer-frame" loading="lazy" title="Document" th:if="${hasDocument}"
                 th:title="'Document : ' + ${categoryLabel}"
                 th:src="'/pdf-viewer/pdfjs-dist/web/viewer.html?file=/documents/' + ${messageItem.documentName}"></iframe>
         <div class="viewer-empty" th:unless="${hasDocument}">

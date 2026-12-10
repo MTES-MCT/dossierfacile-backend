@@ -383,3 +383,7 @@ html[data-theme="dark"] .oops__code { background-image: linear-gradient(100deg, 
     .kv > :nth-last-child(2) { border-bottom: 0; }
     dialog.dialog { width: calc(100vw - 20px); max-width: none; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+    .rowlink:hover { transform: none; }
+}

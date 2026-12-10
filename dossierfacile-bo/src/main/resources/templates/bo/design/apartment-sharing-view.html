@@ -4,7 +4,8 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       data-default-theme="light">
 <head>
-    <th:block th:replace="~{bo/design/layout :: head(${#strings.isEmpty(tenantPrincipal.fullName)} ? 'Dossier ' + ${apartmentSharing.id} : ${tenantPrincipal.fullName})}"/>
+    <th:block th:replace="~{bo/design/layout :: assets}"/>
+    <title th:replace="~{bo/design/layout :: title(${#strings.isEmpty(tenantPrincipal.fullName)} ? 'Dossier ' + ${apartmentSharing.id} : ${tenantPrincipal.fullName})}">DossierFacile</title>
 </head>
 <body class="page-inner"
       th:with="categoryIcons=${ {'IDENTIFICATION':'id-card', 'RESIDENCY':'house', 'PROFESSIONAL':'briefcase', 'FINANCIAL':'wallet', 'TAX':'landmark', 'IDENTIFICATION_LEGAL_PERSON':'building-2', 'GUARANTEE_PROVIDER_CERTIFICATE':'badge-check', 'NULL':'file-text'} },
@@ -13,7 +14,7 @@
                several=${#lists.size(tenants) > 1}">
 
 <a class="skip-link" href="#main">Aller au contenu</a>
-<nav th:replace="~{bo/design/layout :: appnav('')}"></nav>
+<nav aria-label="Navigation principale" th:replace="~{bo/design/layout :: appnav('')}"></nav>
 
 <main class="page page--wide" id="main">
 
@@ -304,7 +305,7 @@
         </div>
 
         <h2 class="subtitle">Documents du locataire</h2>
-        <div class="docs" id="update-status">
+        <div class="docs">
             <th:block th:each="document, iter : ${tenantService.getAllDocumentCategories(tenant)}">
                 <article th:replace="~{bo/design/tenant-parts :: document(${document}, ${iter}, ${tenant.status})}"></article>
             </th:block>
@@ -357,8 +358,8 @@
                     <h2 class="dialog__title" th:id="'comment-title-' + ${tenant.id}">Précisions sur le traitement du dossier</h2>
                     <p class="dialog__text">Ce commentaire reste entre opérateurs : le locataire ne le voit pas.</p>
                     <div class="field">
-                        <label class="field__label" th:for="'comment-' + ${tenant.id}">Commentaire</label>
-                        <textarea class="textarea" name="comment" rows="6" th:id="'comment-' + ${tenant.id}" th:text="${tenant.operatorComment}"></textarea>
+                        <label class="field__label" for="comment" th:for="'comment-' + ${tenant.id}">Commentaire</label>
+                        <textarea class="textarea" name="comment" rows="6" id="comment" th:id="'comment-' + ${tenant.id}" th:text="${tenant.operatorComment}"></textarea>
                     </div>
                 </div>
                 <footer class="dialog__foot">

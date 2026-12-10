@@ -4,12 +4,13 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       data-default-theme="light">
 <head>
-    <th:block th:replace="~{bo/design/layout :: head('Accueil')}"/>
+    <th:block th:replace="~{bo/design/layout :: assets}"/>
+    <title th:replace="~{bo/design/layout :: title('Accueil')}">DossierFacile</title>
 </head>
 <body class="page-home" th:data-today="${stats.today}">
 
 <a class="skip-link" href="#nextApplication">Aller au traitement des dossiers</a>
-<nav th:replace="~{bo/design/layout :: appnav('home')}"></nav>
+<nav aria-label="Navigation principale" th:replace="~{bo/design/layout :: appnav('home')}"></nav>
 
 <main class="home">
     <div class="wallpaper" aria-hidden="true"><i></i><i></i><i></i><i></i></div>

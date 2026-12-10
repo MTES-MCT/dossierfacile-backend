@@ -4,12 +4,13 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       data-default-theme="light">
 <head>
-    <th:block th:replace="~{bo/design/layout :: head('Nouveau message de refus')}"/>
+    <th:block th:replace="~{bo/design/layout :: assets}"/>
+    <title th:replace="~{bo/design/layout :: title('Nouveau message de refus')}">DossierFacile</title>
 </head>
 <body class="page-inner">
 
 <a class="skip-link" href="#main">Aller au contenu</a>
-<nav th:replace="~{bo/design/layout :: appnav('tools')}"></nav>
+<nav aria-label="Navigation principale" th:replace="~{bo/design/layout :: appnav('tools')}"></nav>
 
 <main class="page page--narrow" id="main">
     <header class="page-head">

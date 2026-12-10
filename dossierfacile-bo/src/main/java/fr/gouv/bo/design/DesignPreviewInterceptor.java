@@ -11,9 +11,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.ModelAndView;
-import org.springframework.web.util.UriComponentsBuilder;
 
-import java.io.IOException;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Map;
@@ -22,7 +20,8 @@ import java.util.Optional;
 /**
  * Renders the redesigned pages for the operators allowed by {@link DesignPreviewAccess}.
  * They can switch back to the current interface with {@code ?design=ancien} (remembered in a cookie) and
- * return with {@code ?design=nouveau}. Everyone else keeps the current interface.
+ * return with {@code ?design=nouveau}; the page is shown right away in the chosen design, without a redirect.
+ * Everyone else keeps the current interface.
  */
 @Component
 @RequiredArgsConstructor
@@ -32,6 +31,7 @@ public class DesignPreviewInterceptor implements HandlerInterceptor {
     static final String COOKIE = "bo-design";
     static final String OLD = "ancien";
     static final String NEW_DESIGN_AVAILABLE = "newDesignAvailable";
+    private static final String CHOSEN_OLD_DESIGN = DesignPreviewInterceptor.class.getName() + ".chosenOldDesign";
     private static final String HOME_VIEW = "bo/index";
     private static final String PROCESS_FILE_VIEW = "bo/process-file";
     private static final Map<String, String> REDESIGNED_VIEWS = Map.ofEntries(
@@ -65,18 +65,15 @@ public class DesignPreviewInterceptor implements HandlerInterceptor {
     private boolean sampleData;
 
     @Override
-    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws IOException {
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         String requested = request.getParameter(PARAMETER);
         if (requested == null || !"GET".equals(request.getMethod()) || currentOperator().filter(access::isAllowed).isEmpty()) {
             return true;
         }
-        response.addCookie(cookie(OLD.equals(requested)));
-        response.sendRedirect(UriComponentsBuilder.fromPath(request.getRequestURI())
-                .query(request.getQueryString())
-                .replaceQueryParam(PARAMETER)
-                .build(true)
-                .toUriString());
-        return false;
+        boolean oldDesign = OLD.equals(requested);
+        response.addCookie(cookie(oldDesign));
+        request.setAttribute(CHOSEN_OLD_DESIGN, oldDesign);
+        return true;
     }
 
     @Override
@@ -122,6 +119,9 @@ public class DesignPreviewInterceptor implements HandlerInterceptor {
     }
 
     private static boolean prefersOldDesign(HttpServletRequest request) {
+        if (request.getAttribute(CHOSEN_OLD_DESIGN) instanceof Boolean chosen) {
+            return chosen;
+        }
         return request.getCookies() != null && Arrays.stream(request.getCookies())
                 .anyMatch(cookie -> COOKIE.equals(cookie.getName()) && OLD.equals(cookie.getValue()));
     }

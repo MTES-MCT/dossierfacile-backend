@@ -4,12 +4,13 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       data-default-theme="light">
 <head>
-    <th:block th:replace="~{bo/design/layout :: head('Feature flags')}"/>
+    <th:block th:replace="~{bo/design/layout :: assets}"/>
+    <title th:replace="~{bo/design/layout :: title('Feature flags')}">DossierFacile</title>
 </head>
 <body class="page-inner">
 
 <a class="skip-link" href="#main">Aller au contenu</a>
-<nav th:replace="~{bo/design/layout :: appnav('tools')}"></nav>
+<nav aria-label="Navigation principale" th:replace="~{bo/design/layout :: appnav('tools')}"></nav>
 
 <main class="page" id="main">
     <header class="page-head">
@@ -22,8 +23,8 @@
 
     <p class="flash flash--ko" role="alert" th:if="${errorMessage}">
         <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#triangle-alert"/></svg><span th:text="${errorMessage}">Erreur</span></p>
-    <p class="flash flash--ok" role="status" th:if="${successMessage}">
-        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#circle-check"/></svg><span th:text="${successMessage}">Enregistré</span></p>
+    <output class="flash flash--ok" th:if="${successMessage}">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#circle-check"/></svg><span th:text="${successMessage}">Enregistré</span></output>
 
     <section class="glass card" aria-labelledby="flags-title">
         <div class="card__head">
@@ -73,8 +74,8 @@
                                                 Cela peut peser sur la base de données.</span>
                                         </p>
                                         <div class="field">
-                                            <label class="field__label" th:for="'rolloutValue-' + ${feature.key}">Nouveau pourcentage (0 à 100)</label>
-                                            <input type="number" class="input input--num" th:id="'rolloutValue-' + ${feature.key}" name="value"
+                                            <label class="field__label" for="rolloutValue" th:for="'rolloutValue-' + ${feature.key}">Nouveau pourcentage (0 à 100)</label>
+                                            <input type="number" class="input input--num" id="rolloutValue" th:id="'rolloutValue-' + ${feature.key}" name="value"
                                                    min="0" max="100" th:value="${feature.rolloutPct}" required/>
                                         </div>
                                         <input type="hidden" name="key" th:value="${feature.key}"/>
@@ -94,7 +95,7 @@
                               th:data-confirm-label="${feature.active} ? 'Couper' : 'Activer'"
                               th:data-confirm-tone="${feature.active} ? 'danger'">
                             <input type="hidden" name="key" th:value="${feature.key}"/>
-                            <button type="submit" class="switch" role="switch" th:aria-checked="${feature.active} ? 'true' : 'false'"
+                            <button type="submit" class="switch" role="switch" aria-checked="false" th:aria-checked="${feature.active} ? 'true' : 'false'"
                                     th:aria-label="${feature.key}" th:title="${feature.active} ? 'Couper' : 'Activer'">
                                 <span class="switch__track" aria-hidden="true"></span>
                                 <span th:text="${feature.active} ? 'Active' : 'Coupée'">Active</span>

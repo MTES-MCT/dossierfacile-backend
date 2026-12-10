@@ -4,12 +4,13 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       data-default-theme="light">
 <head>
-    <th:block th:replace="~{bo/design/layout :: head('Capacités de traitement')}"/>
+    <th:block th:replace="~{bo/design/layout :: assets}"/>
+    <title th:replace="~{bo/design/layout :: title('Capacités de traitement')}">DossierFacile</title>
 </head>
 <body class="page-inner">
 
 <a class="skip-link" href="#main">Aller au contenu</a>
-<nav th:replace="~{bo/design/layout :: appnav('tools')}"></nav>
+<nav aria-label="Navigation principale" th:replace="~{bo/design/layout :: appnav('tools')}"></nav>
 
 <main class="page page--wide" id="main">
     <header class="page-head">
@@ -20,14 +21,14 @@
         </div>
     </header>
 
-    <p class="flash flash--ok" role="status" th:if="${lotterySuccessMessage}">
-        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#circle-check"/></svg><span th:text="${lotterySuccessMessage}"></span></p>
-    <p class="flash flash--warn" role="status" th:if="${lotteryWarningMessage}">
-        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#triangle-alert"/></svg><span th:text="${lotteryWarningMessage}"></span></p>
+    <output class="flash flash--ok" th:if="${lotterySuccessMessage}">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#circle-check"/></svg><span th:text="${lotterySuccessMessage}"></span></output>
+    <output class="flash flash--warn" th:if="${lotteryWarningMessage}">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#triangle-alert"/></svg><span th:text="${lotteryWarningMessage}"></span></output>
     <p class="flash flash--ko" role="alert" th:if="${lotteryErrorMessage}">
         <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#circle-x"/></svg><span th:text="${lotteryErrorMessage}"></span></p>
-    <p class="flash" role="status" th:if="${lotteryNotifiedMessage}">
-        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#info"/></svg><span th:text="${lotteryNotifiedMessage}"></span></p>
+    <output class="flash" th:if="${lotteryNotifiedMessage}">
+        <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#info"/></svg><span th:text="${lotteryNotifiedMessage}"></span></output>
 
     <div th:class="${lotteryFlagActive} ? 'cols cols--aside' : 'stack'">
         <section class="glass card" aria-labelledby="capacities-title">
@@ -42,7 +43,7 @@
                         <tr>
                             <th scope="col">Jour</th>
                             <th scope="col">Capacité journalière</th>
-                            <!-- TODO(lottery-bypass): drop the bypass column once every dossier goes through the lottery -->
+                            <!-- lottery-bypass: drop the bypass column once every dossier goes through the lottery -->
                             <th scope="col" class="num" th:if="${lotteryFlagActive}">Bypass estimé</th>
                             <th scope="col" class="num" th:if="${lotteryFlagActive}">Places disponibles</th>
                             <th scope="col" class="num" th:if="${lotteryFlagActive}">Demandes</th>
@@ -56,14 +57,14 @@
                             <td>
                                 <input type="hidden" th:field="*{list[__${it.index}__].id}"/>
                                 <input type="hidden" th:field="*{list[__${it.index}__].date}"/>
-                                <label th:for="'capacity-' + ${it.index}">
+                                <label for="capacity" th:for="'capacity-' + ${it.index}">
                                     <span class="table__main" th:text="${#strings.capitalize(#temporals.format(processCapacity.date, 'EEEE d MMMM', new java.util.Locale('fr')))}">Jeudi 10 décembre</span>
                                     <span class="badge badge--info" style="margin-left: 8px" th:if="${processCapacity.date.equals(T(java.time.LocalDate).now())}">Aujourd’hui</span>
                                 </label>
                             </td>
                             <td>
                                 <input type="number" class="input input--sm input--num" min="0" placeholder="—"
-                                       th:id="'capacity-' + ${it.index}" th:field="*{list[__${it.index}__].dailyCount}"/>
+                                       id="capacity" th:id="'capacity-' + ${it.index}" th:field="*{list[__${it.index}__].dailyCount}"/>
                             </td>
                             <td class="num" th:if="${lotteryFlagActive}" th:text="${draw != null ? draw.bypassCount : '—'}">12</td>
                             <td class="num" th:if="${lotteryFlagActive}"

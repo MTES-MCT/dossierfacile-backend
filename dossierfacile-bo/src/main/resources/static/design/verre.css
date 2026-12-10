@@ -491,3 +491,8 @@ html[data-theme="dark"] .ring__track { stroke: rgb(255 255 255 / .1); }
     .send__actions .btn { flex: 1 1 100%; justify-content: center; }
     .send__hint { text-align: left; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+    .wallpaper i, .tip .tips li:not([hidden]), .doc.is-flipping .doc-state { animation: none; }
+    .btn--primary:hover, .hello__go .btn:hover .icon, .tool:hover, .tip__next:hover .icon { transform: none; }
+}

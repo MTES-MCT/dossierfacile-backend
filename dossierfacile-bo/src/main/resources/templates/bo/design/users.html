@@ -4,12 +4,13 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       data-default-theme="light">
 <head>
-    <th:block th:replace="~{bo/design/layout :: head('Utilisateurs du back-office')}"/>
+    <th:block th:replace="~{bo/design/layout :: assets}"/>
+    <title th:replace="~{bo/design/layout :: title('Utilisateurs du back-office')}">DossierFacile</title>
 </head>
 <body class="page-inner">
 
 <a class="skip-link" href="#main">Aller au contenu</a>
-<nav th:replace="~{bo/design/layout :: appnav('tools')}"></nav>
+<nav aria-label="Navigation principale" th:replace="~{bo/design/layout :: appnav('tools')}"></nav>
 
 <main class="page" id="main">
     <header class="page-head">
@@ -74,8 +75,8 @@
                     <td>
                         <form style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center" th:method="post"
                               th:action="@{/bo/users/{email}/roles(email=${user.email})}">
-                            <label class="sr-only" th:for="'role-' + ${user.id}" th:text="'Droit à ajouter à ' + ${user.email}">Droit</label>
-                            <select class="select select--sm" name="role" th:id="'role-' + ${user.id}" style="width: auto; min-width: 120px; flex: 0 1 150px">
+                            <label class="sr-only" for="role" th:for="'role-' + ${user.id}" th:text="'Droit à ajouter à ' + ${user.email}">Droit</label>
+                            <select class="select select--sm" name="role" id="role" th:id="'role-' + ${user.id}" style="width: auto; min-width: 120px; flex: 0 1 150px">
                                 <option th:each="ar : ${availableRolesDto}" th:value="${ar.value}" th:text="${ar.displayValue}">Opérateur</option>
                             </select>
                             <button type="submit" class="btn btn--ghost btn--sm">

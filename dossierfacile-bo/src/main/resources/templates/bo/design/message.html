@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:remove="all"><title>Messages</title></head>
 <body>
 
 <!-- Loaded inside the « Messages » tab of the tenant account -->
@@ -16,7 +17,7 @@
                 <b>Aucun message échangé</b>
                 <p>Les messages envoyés au locataire et ses réponses apparaîtront ici.</p>
             </div>
-            <ol class="thread" th:id="'messageArea' + ${tenant.id}" th:unless="${#lists.isEmpty(messages)}" tabindex="0">
+            <ol class="thread" th:id="'messageArea' + ${tenant.id}" th:unless="${#lists.isEmpty(messages)}">
                 <li class="msg" th:each="item : ${messages}" th:classappend="${item.fromUser == null} ? 'msg--us' : 'msg--them'">
                     <p class="msg__meta">
                         <b th:text="${item.fromUser == null} ? 'DossierFacile' : (${#strings.isEmpty(tenant.fullName)} ? 'Le locataire' : ${tenant.fullName})">DossierFacile</b>

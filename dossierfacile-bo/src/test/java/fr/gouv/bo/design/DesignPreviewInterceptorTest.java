@@ -10,7 +10,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.servlet.ModelAndView;
 
-import java.io.IOException;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -110,19 +109,23 @@ class DesignPreviewInterceptorTest {
     }
 
     @Test
-    void listedOperatorSwitchesBackToTheOldDesign() throws IOException {
+    void listedOperatorSwitchesBackToTheOldDesign() {
         logIn("alice@dossierfacile.fr");
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/bo/tenant/12/processFile");
-        request.setQueryString("design=ancien&page=2");
         request.setParameter("design", "ancien");
         MockHttpServletResponse response = new MockHttpServletResponse();
+        DesignPreviewInterceptor interceptor = interceptor("alice@dossierfacile.fr");
 
-        boolean proceed = interceptor("alice@dossierfacile.fr").preHandle(request, response, new Object());
+        boolean proceed = interceptor.preHandle(request, response, new Object());
+        ModelAndView page = new ModelAndView("bo/process-file");
+        interceptor.postHandle(request, response, new Object(), page);
 
-        assertThat(proceed).isFalse();
-        assertThat(response.getRedirectedUrl()).isEqualTo("/bo/tenant/12/processFile?page=2");
+        assertThat(proceed).isTrue();
+        assertThat(response.getRedirectedUrl()).isNull();
         assertThat(response.getCookie("bo-design").getValue()).isEqualTo("ancien");
         assertThat(response.getCookie("bo-design").getMaxAge()).isPositive();
+        assertThat(page.getViewName()).isEqualTo("bo/process-file");
+        assertThat(page.getModel()).containsEntry("newDesignAvailable", true);
     }
 
     @Test
@@ -141,23 +144,26 @@ class DesignPreviewInterceptorTest {
     }
 
     @Test
-    void listedOperatorReturnsToTheNewDesign() throws IOException {
+    void listedOperatorReturnsToTheNewDesign() {
         logIn("alice@dossierfacile.fr");
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/bo");
-        request.setQueryString("design=nouveau");
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/bo/owners");
         request.setParameter("design", "nouveau");
         request.setCookies(OLD_DESIGN);
         MockHttpServletResponse response = new MockHttpServletResponse();
+        DesignPreviewInterceptor interceptor = interceptor("alice@dossierfacile.fr");
 
-        boolean proceed = interceptor("alice@dossierfacile.fr").preHandle(request, response, new Object());
+        boolean proceed = interceptor.preHandle(request, response, new Object());
+        ModelAndView page = new ModelAndView("bo/owners");
+        interceptor.postHandle(request, response, new Object(), page);
 
-        assertThat(proceed).isFalse();
-        assertThat(response.getRedirectedUrl()).isEqualTo("/bo");
+        assertThat(proceed).isTrue();
+        assertThat(response.getRedirectedUrl()).isNull();
         assertThat(response.getCookie("bo-design").getMaxAge()).isZero();
+        assertThat(page.getViewName()).isEqualTo("bo/design/owners");
     }
 
     @Test
-    void switchIsIgnoredForOtherOperatorsAndForFormSubmissions() throws IOException {
+    void switchIsIgnoredForOtherOperatorsAndForFormSubmissions() {
         MockHttpServletRequest get = new MockHttpServletRequest("GET", "/bo");
         get.setParameter("design", "ancien");
         MockHttpServletRequest post = new MockHttpServletRequest("POST", "/bo/tenant/12/processFile");

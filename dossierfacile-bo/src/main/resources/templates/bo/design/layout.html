@@ -3,10 +3,11 @@
       xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<head th:fragment="head(title)" th:remove="tag">
+<head>
+    <title th:fragment="title(title)" th:text="${title} + ' · DossierFacile'">DossierFacile</title>
+    <th:block th:fragment="assets">
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title th:text="${title} + ' · DossierFacile'">DossierFacile</title>
     <link rel="icon" type="image/png" href="/assets/images/favicons/android-chrome-192x192.png"/>
     <script>
         (function () {
@@ -19,6 +20,7 @@
     <link rel="stylesheet" href="/design/base.css"/>
     <link rel="stylesheet" href="/design/verre.css"/>
     <link rel="stylesheet" href="/design/pages.css"/>
+    </th:block>
 </head>
 
 <body>
@@ -239,7 +241,7 @@
 </ul>
 
 <div th:fragment="foot" th:remove="tag">
-    <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+    <output class="toasts" id="toasts" aria-live="polite"></output>
 
     <dialog class="dialog dialog--shortcuts" id="shortcuts" aria-labelledby="shortcuts-title">
         <header class="dialog__head">

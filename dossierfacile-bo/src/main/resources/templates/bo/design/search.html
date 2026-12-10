@@ -4,18 +4,19 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       data-default-theme="light">
 <head>
-    <th:block th:replace="~{bo/design/layout :: head('Recherche « ' + ${email} + ' »')}"/>
+    <th:block th:replace="~{bo/design/layout :: assets}"/>
+    <title th:replace="~{bo/design/layout :: title('Recherche « ' + ${email} + ' »')}">DossierFacile</title>
 </head>
 <body class="page-inner" th:with="searchTerm=${email}">
 
 <a class="skip-link" href="#main">Aller au contenu</a>
-<nav th:replace="~{bo/design/layout :: appnav('')}"></nav>
+<nav aria-label="Navigation principale" th:replace="~{bo/design/layout :: appnav('')}"></nav>
 
 <main class="page page--wide" id="main">
-    <p class="flash" th:if="${message}" th:classappend="${alertClass != null and #strings.contains(alertClass, 'danger')} ? 'flash--ko' : 'flash--ok'" role="status">
+    <output class="flash" th:if="${message}" th:classappend="${alertClass != null and #strings.contains(alertClass, 'danger')} ? 'flash--ko' : 'flash--ok'">
         <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#info"/></svg>
         <span th:text="${message}">Message</span>
-    </p>
+    </output>
 
     <header class="page-head">
         <div class="page-head__text">
@@ -73,7 +74,7 @@
             </table>
         </div>
         <th:block th:with="listUrl=@{/bo/searchTenant(email=${email})}">
-            <nav th:replace="~{bo/design/pager :: pager(${tenants}, ${listUrl + '&page='}, ${paginationMaxPages})}"></nav>
+            <nav aria-label="Pagination" th:replace="~{bo/design/pager :: pager(${tenants}, ${listUrl + '&page='}, ${paginationMaxPages})}"></nav>
         </th:block>
     </section>
 </main>

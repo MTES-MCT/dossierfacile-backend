@@ -2,6 +2,7 @@
 <html lang="fr"
       xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:remove="all"><title>Fragments de la fiche locataire</title></head>
 <body>
 
 <!-- One document of a tenant or of a guarantor, as seen by the support team -->
@@ -36,7 +37,7 @@
         </th:block>
     </header>
 
-    <div class="doccard__alert" role="status" th:if="${pdfFailed}">
+    <div class="doccard__alert" th:if="${pdfFailed}">
         <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#triangle-alert"/></svg>
         <p><b>PDF en échec</b>
             <span>Le PDF filigrané de ce document n’a pas été généré au bout de 30 minutes.</span></p>
@@ -47,9 +48,9 @@
     <div class="doccard__tools" th:if="${present}">
         <form method="post" th:if="${document.watermarkFile != null and messageDTO != null}" th:object="${messageDTO}"
               th:action="@{/bo/tenant/status/{id}(id=${document.id})}" data-done="Statut du document modifié">
-            <label th:for="'action-doc-' + ${document.id}">Changer le statut</label>
+            <label for="action-doc" th:for="'action-doc-' + ${document.id}">Changer le statut</label>
             <select class="select select--sm" style="width: auto" data-autosubmit
-                    th:id="'action-doc-' + ${document.id}" th:field="*{message}">
+                    id="action-doc" th:id="'action-doc-' + ${document.id}" th:field="*{message}">
                 <option value="">Choisir…</option>
                 <option value="VALIDATED">Validé</option>
                 <option value="DECLINED">Refusé</option>

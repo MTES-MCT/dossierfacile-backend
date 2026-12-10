@@ -3,7 +3,8 @@
       xmlns:th="http://www.thymeleaf.org"
       data-default-theme="light">
 <head>
-    <th:block th:replace="~{bo/design/layout :: head(${tenant.fullName})}"/>
+    <th:block th:replace="~{bo/design/layout :: assets}"/>
+    <title th:replace="~{bo/design/layout :: title(${tenant.fullName})}">DossierFacile</title>
 </head>
 <body class="page-dossier" th:data-today="${stats != null} ? ${stats.today}"
       th:with="categoryIcons=${ {'IDENTIFICATION':'id-card', 'RESIDENCY':'house', 'PROFESSIONAL':'briefcase', 'FINANCIAL':'wallet', 'TAX':'landmark', 'IDENTIFICATION_LEGAL_PERSON':'building-2', 'GUARANTEE_PROVIDER_CERTIFICATE':'badge-check', 'NULL':'file-text'} },
@@ -13,7 +14,7 @@
 
 <a class="skip-link" href="#documents">Aller aux documents</a>
 
-<nav th:replace="~{bo/design/layout :: appnav('dossier')}"></nav>
+<nav aria-label="Navigation principale" th:replace="~{bo/design/layout :: appnav('dossier')}"></nav>
 
 <div class="dossier-top" id="dossier-top">
     <header class="dossier-head">
@@ -48,7 +49,7 @@
                 <svg class="icon" aria-hidden="true"><use href="/design/icons.svg#message-square"/></svg>
                 <span th:text="${newMessage} ? 'Voir les messages non lus' : 'Voir la messagerie'">Voir la messagerie</span>
             </a>
-            <div class="verdict" id="verdict" data-state="ok" tabindex="0">
+            <div class="verdict" id="verdict" data-state="ok">
                 <span class="verdict__dot" aria-hidden="true"></span>
                 <span class="verdict__label" id="verdict-label">Aucun élément refusé</span>
                 <ul class="verdict__detail" id="verdict-detail" hidden></ul>

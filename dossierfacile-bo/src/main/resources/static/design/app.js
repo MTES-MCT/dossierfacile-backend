@@ -2,6 +2,13 @@
 (function () {
   'use strict';
 
+  /* ?design= only switches the design: it leaves the address once the page is shown */
+  if (window.history.replaceState && /[?&]design=/.test(window.location.search)) {
+    var cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete('design');
+    window.history.replaceState(window.history.state, '', cleanUrl);
+  }
+
   var root = document.documentElement;
   var DF = (window.DF = window.DF || {});
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

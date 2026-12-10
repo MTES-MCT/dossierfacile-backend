@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org" data-default-theme="light">
 <head>
-    <th:block th:replace="~{bo/design/layout :: head(${statusCode == 403} ? 'Accès refusé' : 'Page indisponible')}"/>
+    <th:block th:replace="~{bo/design/layout :: assets}"/>
+    <title th:replace="~{bo/design/layout :: title(${statusCode == 403} ? 'Accès refusé' : 'Page indisponible')}">DossierFacile</title>
 </head>
 <body class="page-error">
 
