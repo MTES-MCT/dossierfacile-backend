@@ -28,6 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 @Service
@@ -101,7 +102,7 @@ public class LogServiceImpl implements LogService {
         TenantLog log = TenantLog.builder()
                 .logType(logType)
                 .tenantId(tenantId)
-                .creationDateTime(LocalDateTime.now())
+                .creationDateTime(LocalDateTime.now(ZoneId.systemDefault()))
                 .logDetails(details)
                 .build();
         saveLog(log);

@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 /**
  * "Statut étudiant à la source": reads the FranceConnect token stored by Keycloak, asks API Particulier for the
@@ -31,7 +32,7 @@ public class DasStudentStatusFetchService {
             FranceConnectAccessToken token = franceConnectTokenService.getFranceConnectAccessToken(userJwt);
             ApiParticulierAnswer response = apiParticulierClient.fetchDasStudentStatus(token.accessToken());
             DasStudentStatementHolder holder = DasStudentStatementHolder.of(response.data(), tenant);
-            TenantModel model = persistenceService.save(tenant, response, token, LocalDateTime.now());
+            TenantModel model = persistenceService.save(tenant, response, token, LocalDateTime.now(ZoneId.systemDefault()));
             log.info("Student status stored for tenant {}: {}", tenant.getId(), response.answerSummary());
             return DasStudentStatusFetchModel.of(model, holder, response.data());
         } catch (RuntimeException e) {
