@@ -184,6 +184,12 @@ kbd { border: 0; border-radius: 7px; background: var(--glass-strong); box-shadow
 .tool:hover { transform: translateY(-2px); background: var(--glass-strong); }
 .tool__icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--solid); color: var(--accent); box-shadow: 0 1px 3px rgb(30 40 90 / .15); }
 .tool__hint { display: none; }
+.tools--board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 270px); gap: 4px 18px; width: fit-content; max-width: 100%; padding: 16px 16px 14px; border-radius: var(--radius-lg); }
+.tools--board .tools__group { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tools--board .tools__title { display: block; margin: 0 0 6px 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tools--board .tool { padding: 6px 8px; border-radius: 12px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; font-size: 14.5px; }
+.tools--board .tool:hover { transform: none; background: rgb(var(--hi) / .75); }
+.tools--board .tool__icon { width: 28px; height: 28px; }
 .tip { display: flex; align-items: center; gap: 14px; max-width: 620px; margin-top: 18px; padding: 10px 12px; border-radius: 22px; }
 .tip__icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 14px; background: linear-gradient(135deg, #7c4dea, #c2416f); color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 8px 16px -8px rgb(138 92 246 / .8); }
 .tip__body { flex: 1; min-width: 0; }
@@ -449,6 +455,7 @@ html[data-theme="dark"] .ring__track { stroke: rgb(255 255 255 / .1); }
     .hello__go .btn { flex: 1 1 100%; justify-content: center; }
     .hello__keys { display: none; }
     .tools .tool { flex: 1 1 100%; }
+    .tools--board { grid-auto-flow: row; grid-auto-columns: auto; row-gap: 14px; width: auto; }
     .goal { grid-template-columns: 92px 1fr; gap: 14px; }
     .ring { width: 92px; height: 92px; }
     .today__grid dd { font-size: 32px; }

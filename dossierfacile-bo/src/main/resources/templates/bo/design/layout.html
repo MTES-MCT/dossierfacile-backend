@@ -155,9 +155,10 @@
 </nav>
 
 <!-- Links to the other back-office screens, grouped the way the roles see them. -->
-<div th:fragment="tools" class="tools">
+<!-- Managers and admins get one column per group; support keeps a single row of buttons -->
+<div th:fragment="tools" class="tools" th:classappend="${#authorization.expression('hasRole(''MANAGER'')')} ? 'tools--board glass'">
     <section class="tools__group" sec:authorize="hasRole('SUPPORT')">
-        <h3 class="tools__title">Support</h3>
+        <h2 class="tools__title">Support</h2>
         <a class="tool" th:href="@{/bo/owners}" id="displayOwner">
             <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#building-2"/></svg></span>
             <span class="tool__label">Comptes propriétaires</span>
@@ -170,7 +171,7 @@
         </a>
     </section>
     <section class="tools__group" sec:authorize="hasRole('MANAGER')">
-        <h3 class="tools__title">Pilotage</h3>
+        <h2 class="tools__title">Pilotage</h2>
         <a class="tool" th:href="@{/bo/dashboard/all}" id="dashboardAll">
             <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#chart-column"/></svg></span>
             <span class="tool__label">Dossiers traités du jour</span>
@@ -193,7 +194,7 @@
         </a>
     </section>
     <section class="tools__group" sec:authorize="hasRole('ADMIN')">
-        <h3 class="tools__title">Administration</h3>
+        <h2 class="tools__title">Administration</h2>
         <a class="tool" th:href="@{/bo/userApi}" id="userApi">
             <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#plug"/></svg></span>
             <span class="tool__label">Partenaires API</span>
@@ -234,7 +235,7 @@
     <li><kbd>Ctrl</kbd> <kbd>Entrée</kbd> ouvre le dossier suivant depuis l’accueil, et envoie le dossier en cours.</li>
     <li>Sur un dossier, <kbd>J</kbd> et <kbd>K</kbd> font défiler les documents sans toucher à la souris.</li>
     <li>La pastille en haut du dossier change dès qu’un motif est coché : survolez-la pour relire vos refus avant d’envoyer.</li>
-    <li>Tapez <kbd>/</kbd> pour chercher un locataire depuis n’importe quelle page.</li>
+    <li sec:authorize="hasRole('SUPPORT')">Tapez <kbd>/</kbd> pour chercher un locataire depuis n’importe quelle page.</li>
     <li><kbd>T</kbd> bascule entre le thème clair et le thème sombre. Vos yeux vous diront merci en fin de journée.</li>
     <li>Le récapitulatif en bas du dossier liste chaque document et son verdict : un dernier coup d’œil avant « Envoyer ».</li>
     <li>Un oubli ? <kbd>?</kbd> affiche tous les raccourcis clavier.</li>
@@ -254,7 +255,7 @@
             <dl class="keys">
                 <div><dt><kbd>Ctrl</kbd><kbd>Entrée</kbd></dt><dd>Traiter un dossier (accueil) · Envoyer (dossier)</dd></div>
                 <div><dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Document suivant · précédent</dd></div>
-                <div><dt><kbd>/</kbd></dt><dd>Rechercher un locataire</dd></div>
+                <div sec:authorize="hasRole('SUPPORT')"><dt><kbd>/</kbd></dt><dd>Rechercher un locataire</dd></div>
                 <div><dt><kbd>T</kbd></dt><dd>Thème clair / sombre</dd></div>
                 <div><dt><kbd>?</kbd></dt><dd>Afficher cette aide</dd></div>
             </dl>

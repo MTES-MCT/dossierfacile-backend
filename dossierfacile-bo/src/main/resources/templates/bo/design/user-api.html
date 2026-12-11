@@ -45,8 +45,11 @@
                 <tbody>
                 <tr th:each="userApi : ${userApiList}">
                     <td>
-                        <span style="display: flex; align-items: center; gap: 10px">
-                            <img alt="" height="24" th:if="${!#strings.isEmpty(userApi.logoUrl)}" th:src="${userApi.logoUrl}" style="max-width: 60px; object-fit: contain"/>
+                        <span class="partner" th:with="label=${userApi.name2} ?: ${userApi.name}">
+                            <span class="partner__logo" aria-hidden="true">
+                                <img alt="" data-logo th:if="${!#strings.isEmpty(userApi.logoUrl)}" th:src="${userApi.logoUrl}"/>
+                                <span class="partner__initial" th:text="${#strings.isEmpty(label)} ? '?' : ${#strings.toUpperCase(#strings.substring(label, 0, 1))}">M</span>
+                            </span>
                             <span>
                                 <span class="table__main" th:text="${userApi.name2} ?: ${userApi.name}">Mon partenaire</span>
                                 <span class="table__sub mono" th:text="${userApi.name}">dfconnect-monpartenaire</span>
