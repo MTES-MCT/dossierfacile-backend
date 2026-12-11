@@ -155,9 +155,10 @@
 </nav>
 
 <!-- Links to the other back-office screens, grouped the way the roles see them. -->
-<div th:fragment="tools" class="tools">
+<!-- Managers and admins get one column per group; support keeps a single row of buttons -->
+<div th:fragment="tools" class="tools" th:classappend="${#authorization.expression('hasRole(''MANAGER'')')} ? 'tools--board glass'">
     <section class="tools__group" sec:authorize="hasRole('SUPPORT')">
-        <h3 class="tools__title">Support</h3>
+        <h2 class="tools__title">Support</h2>
         <a class="tool" th:href="@{/bo/owners}" id="displayOwner">
             <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#building-2"/></svg></span>
             <span class="tool__label">Comptes propriétaires</span>
@@ -170,7 +171,7 @@
         </a>
     </section>
     <section class="tools__group" sec:authorize="hasRole('MANAGER')">
-        <h3 class="tools__title">Pilotage</h3>
+        <h2 class="tools__title">Pilotage</h2>
         <a class="tool" th:href="@{/bo/dashboard/all}" id="dashboardAll">
             <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#chart-column"/></svg></span>
             <span class="tool__label">Dossiers traités du jour</span>
@@ -193,7 +194,7 @@
         </a>
     </section>
     <section class="tools__group" sec:authorize="hasRole('ADMIN')">
-        <h3 class="tools__title">Administration</h3>
+        <h2 class="tools__title">Administration</h2>
         <a class="tool" th:href="@{/bo/userApi}" id="userApi">
             <span class="tool__icon"><svg class="icon" aria-hidden="true"><use href="/design/icons.svg#plug"/></svg></span>
             <span class="tool__label">Partenaires API</span>

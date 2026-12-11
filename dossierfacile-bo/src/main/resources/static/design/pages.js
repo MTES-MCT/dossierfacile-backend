@@ -9,6 +9,13 @@
     Array.prototype.forEach.call((root || document).querySelectorAll(selector), fn);
   }
 
+  /* ---------- Partner logos: the CSP blocks images hosted outside dossierfacile.fr ---------- */
+  each(document, 'img[data-logo]', function (img) {
+    var drop = function () { img.remove(); };
+    if (img.complete && img.naturalWidth === 0) drop();
+    else img.addEventListener('error', drop);
+  });
+
   /* ---------- Menu « Outils » ---------- */
   document.addEventListener('click', function (event) {
     each(document, 'details.menu[open]', function (menu) {

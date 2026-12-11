@@ -112,6 +112,13 @@ button.rowlink { border: 0; }
 .table .actions form { display: inline-block; }
 .table__main { font-weight: 600; color: var(--ink); }
 .table__sub { display: block; font-size: 12.5px; color: var(--muted); }
+.partner { display: flex; align-items: center; gap: 12px; }
+.partner__logo { flex: none; display: inline-grid; place-items: center; width: 56px; height: 34px; padding: 4px; border-radius: 10px; background: rgb(var(--hi) / .6); box-shadow: inset 0 0 0 1px var(--line); }
+.partner__logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.partner__initial { font-weight: 700; color: var(--ink-2); }
+.partner__logo img + .partner__initial, .logo-preview img + .logo-preview__blocked { display: none; }
+.logo-preview { display: flex; align-items: center; min-height: 42px; }
+.logo-preview img { max-height: 40px; max-width: 200px; }
 .table--top td { vertical-align: top; }
 .table tfoot td { border-top: 1px solid var(--line-strong); border-bottom: 0; font-weight: 700; }
 .mono { font-family: var(--font-mono); font-size: 12.5px; }

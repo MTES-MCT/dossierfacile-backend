@@ -49,7 +49,8 @@
         </div>
         <div class="field" th:if="${!#strings.isEmpty(userApiDTO.logoUrl)}">
             <span class="field__label">Logo actuel</span>
-            <span style="display: flex; align-items: center; height: 42px"><img alt="" th:src="*{logoUrl}" style="max-height: 40px; max-width: 200px"/></span>
+            <span class="logo-preview"><img alt="" data-logo th:src="*{logoUrl}"/>
+                <span class="field__hint logo-preview__blocked">Aperçu impossible : le back-office n’affiche que les images hébergées sur dossierfacile.fr.</span></span>
         </div>
     </div>
     <div class="form__row">
