@@ -148,12 +148,21 @@ public enum DocumentRule {
             ""
     ),
 
+    /**
+     * @deprecated No longer produced since process-file was removed (March 2026). Kept because existing
+     * document_analysis_report rows still reference it and must stay deserializable.
+     */
+    @Deprecated
     R_FRANCE_IDENTITE_NAMES(
             DocumentRuleLevel.CRITICAL,
             "Les noms et prénoms ne correspondent pas",
             "Les noms et prénoms correspondent",
             ""
     ),
+    /**
+     * @deprecated See {@link #R_FRANCE_IDENTITE_NAMES}.
+     */
+    @Deprecated
     R_FRANCE_IDENTITE_STATUS(
             DocumentRuleLevel.INFO,
             "",
