@@ -16,6 +16,7 @@ import fr.dossierfacile.common.entity.File;
 import fr.dossierfacile.common.entity.StorageFile;
 import fr.dossierfacile.common.entity.Tenant;
 import fr.dossierfacile.common.enums.ApplicationType;
+import fr.dossierfacile.common.repository.DasStudentStatusRepository;
 import fr.dossierfacile.common.repository.TenantCommonRepository;
 import fr.dossierfacile.common.service.interfaces.FileStorageService;
 import fr.dossierfacile.document.analysis.service.DocumentIAService;
@@ -90,6 +91,9 @@ class FileControllerTest {
 
     @MockitoBean
     private TenantCommonRepository tenantRepository;
+
+    @MockitoBean
+    private DasStudentStatusRepository dasStudentStatusRepository;
 
     @MockitoBean
     private JwtDecoder jwtDecoder;

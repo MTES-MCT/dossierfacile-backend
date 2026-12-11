@@ -7,6 +7,7 @@ import fr.dossierfacile.common.enums.*;
 import fr.dossierfacile.common.exceptions.NotFoundException;
 import fr.dossierfacile.common.mapper.mail.ApartmentSharingMapperForMail;
 import fr.dossierfacile.common.mapper.mail.TenantMapperForMail;
+import fr.dossierfacile.common.repository.DasStudentStatusRepository;
 import fr.dossierfacile.common.repository.SharedFileRepository;
 import fr.dossierfacile.common.repository.TenantCommonRepository;
 import fr.dossierfacile.common.repository.projection.TenantWaitingTimeBucketProjection;
@@ -84,6 +85,7 @@ public class TenantService {
     private final OperatorReviewPolicy operatorReviewPolicy;
     private final FeatureFlagService featureFlagService;
     private final LotteryTicketService lotteryTicketService;
+    private final DasStudentStatusRepository dasStudentStatusRepository;
 
     @Value("${time.reprocess.application.minutes}")
     private int timeReprocessApplicationMinutes;
@@ -1103,7 +1105,8 @@ public class TenantService {
         file.setDocument(null);
         sharedFileRepository.delete(file);
 
-        if (document.getFiles().isEmpty()) {
+        // A PROFESSIONAL / STUDENT document may hold the MESR statement alone. It stays, and its PDF is rebuilt.
+        if (document.getFiles().isEmpty() && !dasStudentStatusRepository.existsByDocumentId(document.getId())) {
             documentService.deleteDocument(document.getId());
             detachDocumentFromOwner(document);
             tenantLogService.addDeleteDocumentLog(tenant.getId(), operator.getId(), document);

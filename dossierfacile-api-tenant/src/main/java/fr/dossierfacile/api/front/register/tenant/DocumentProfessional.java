@@ -14,6 +14,7 @@ import fr.dossierfacile.common.enums.DocumentCategory;
 import fr.dossierfacile.common.enums.DocumentStatus;
 import fr.dossierfacile.common.enums.DocumentSubCategory;
 import fr.dossierfacile.common.enums.TenantFileStatus;
+import fr.dossierfacile.common.repository.DasStudentStatusRepository;
 import fr.dossierfacile.common.repository.TenantCommonRepository;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,6 +33,7 @@ public class DocumentProfessional extends AbstractDocumentSaveStep<DocumentProfe
     private final DocumentService documentService;
     private final TenantStatusService tenantStatusService;
     private final ApartmentSharingService apartmentSharingService;
+    private final DasStudentStatusRepository dasStudentStatusRepository;
 
     @Override
     protected DocumentSaveResult saveDocument(Tenant tenant, DocumentProfessionalForm documentProfessionalForm) {
@@ -42,6 +44,10 @@ public class DocumentProfessional extends AbstractDocumentSaveStep<DocumentProfe
                         .tenant(tenant)
                         .build());
         boolean created = document.getId() == null;
+        if (!created && document.getDocumentSubCategory() != documentSubCategory) {
+            // The MESR student status statement only belongs to a STUDENT document
+            dasStudentStatusRepository.deleteByDocumentId(document.getId());
+        }
         document.setDocumentStatus(DocumentStatus.TO_PROCESS);
         document.setDocumentDeniedReasons(null);
         document.setDocumentSubCategory(documentSubCategory);

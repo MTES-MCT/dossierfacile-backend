@@ -28,6 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 @Service
@@ -94,6 +95,17 @@ public class LogServiceImpl implements LogService {
                                 .mapToLong(tenantUserApi -> tenantUserApi.getUserApi().getId()).toArray())
                         .build()
         );
+    }
+
+    @Override
+    public void saveLogWithDetails(LogType logType, Long tenantId, ObjectNode details) {
+        TenantLog log = TenantLog.builder()
+                .logType(logType)
+                .tenantId(tenantId)
+                .creationDateTime(LocalDateTime.now(ZoneId.systemDefault()))
+                .logDetails(details)
+                .build();
+        saveLog(log);
     }
 
     @Override

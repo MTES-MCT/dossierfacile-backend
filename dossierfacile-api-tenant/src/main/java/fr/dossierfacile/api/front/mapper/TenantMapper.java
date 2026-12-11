@@ -1,13 +1,18 @@
 package fr.dossierfacile.api.front.mapper;
 
+import fr.dossierfacile.api.front.das.studentstatus.DasStudentStatusEligibility;
 import fr.dossierfacile.api.front.model.BaseApartmentSharingModel;
 import fr.dossierfacile.api.front.model.dfc.tenant.ConnectedTenantModel;
 import fr.dossierfacile.api.front.model.tenant.*;
+import fr.dossierfacile.api.front.security.interfaces.ClientAuthenticationFacade;
 import fr.dossierfacile.common.entity.*;
 import fr.dossierfacile.common.enums.ApartmentSharingLinkType;
 import fr.dossierfacile.common.enums.ApplicationType;
+import fr.dossierfacile.common.enums.DocumentCategory;
+import fr.dossierfacile.common.enums.DocumentSubCategory;
 import fr.dossierfacile.common.mapper.MapDocumentCategories;
 import fr.dossierfacile.common.mapper.MasksCompletedStatusForPartner;
+import fr.dossierfacile.common.repository.DasStudentStatusRepository;
 import fr.dossierfacile.common.service.interfaces.LotteryTicketService;
 import org.mapstruct.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +49,16 @@ public abstract class TenantMapper extends MasksCompletedStatusForPartner {
     @Autowired
     protected LotteryTicketService lotteryTicketService;
 
+    // Optional so that the many tests instantiating TenantMapperImpl do not need to provide it
+    @Autowired(required = false)
+    protected DasStudentStatusEligibility dasStudentStatusEligibility;
+
+    @Autowired(required = false)
+    protected DasStudentStatusRepository dasStudentStatusRepository;
+
+    @Autowired(required = false)
+    protected ClientAuthenticationFacade clientAuthenticationFacade;
+
     @Mapping(target = "honorDeclaration", expression = "java(mapHonorDeclaration(tenant))")
     @Mapping(source = "tenant", target = "franceConnectIdentity", qualifiedByName = "franceConnectIdentity")
     public abstract TenantModel toTenantModel(Tenant tenant, @Context UserApi userApi);
@@ -60,6 +75,35 @@ public abstract class TenantMapper extends MasksCompletedStatusForPartner {
             tenantModel.setLotteryStatus(view.status());
             tenantModel.setNextEligibleDate(view.nextEligibleDate());
         });
+    }
+
+    // "Statut étudiant à la source": the frontend shows the FranceConnect button only when the API would accept the call
+    @AfterMapping
+    protected void enrichWithDasStudentStatusEligibility(Tenant tenant, @MappingTarget TenantModel tenantModel, @Context UserApi userApi) {
+        tenantModel.setDasStudentStatusEligible(isTenantOwnRequest(userApi)
+                && dasStudentStatusEligibility != null && dasStudentStatusEligibility.isEligible(tenant));
+    }
+
+    // The MESR statement summary, on PROFESSIONAL / STUDENT documents and for the tenant's own requests only, never for
+    // a partner (one query per such document)
+    @AfterMapping
+    protected void enrichWithDasStudentStatus(Document document, @MappingTarget DocumentModel documentModel, @Context UserApi userApi) {
+        if (!isTenantOwnRequest(userApi) || dasStudentStatusRepository == null || document.getId() == null
+                || document.getDocumentCategory() != DocumentCategory.PROFESSIONAL
+                || document.getDocumentSubCategory() != DocumentSubCategory.STUDENT) {
+            return;
+        }
+        dasStudentStatusRepository.findSummaryByDocumentId(document.getId()).ifPresent(
+                summary -> documentModel.setDasStudentStatus(new DasStudentStatusSummaryModel(summary.getRetrievedAt(), summary.getAdmissionCount())));
+    }
+
+    /**
+     * True when the tenant calls with their own account. Several callers, such as the register steps, pass a null
+     * partner, so the token decides too. Without the facade, which only happens in tests building the mapper by hand,
+     * the answer is false.
+     */
+    protected boolean isTenantOwnRequest(UserApi userApi) {
+        return userApi == null && clientAuthenticationFacade != null && !clientAuthenticationFacade.isClient();
     }
 
     protected boolean mapHonorDeclaration(Tenant tenant) {

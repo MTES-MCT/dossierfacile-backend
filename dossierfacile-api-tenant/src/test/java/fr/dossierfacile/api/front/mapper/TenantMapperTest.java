@@ -1,5 +1,10 @@
 package fr.dossierfacile.api.front.mapper;
 
+import fr.dossierfacile.api.front.security.interfaces.ClientAuthenticationFacade;
+import fr.dossierfacile.api.front.das.studentstatus.DasStudentStatusEligibility;
+import fr.dossierfacile.api.front.model.tenant.DocumentModel;
+import fr.dossierfacile.common.enums.DocumentCategory;
+import fr.dossierfacile.common.repository.DasStudentStatusRepository;
 import fr.dossierfacile.api.front.model.dfc.tenant.ConnectedTenantModel;
 import fr.dossierfacile.api.front.model.tenant.CoTenantModel;
 import fr.dossierfacile.api.front.model.tenant.FileModel;
@@ -28,6 +33,7 @@ import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -867,6 +873,138 @@ class TenantMapperTest {
             assertThat(model.isOptInEligible()).isFalse();
             assertThat(model.getValidationRequested()).isNull();
             verify(operatorReviewPolicy, never()).canRequestOperatorReview(any());
+        }
+    }
+
+    // The mapper reads the caller from the token. A partner client token carries a client_id claim.
+    private void callerIsPartnerClient(boolean partner) {
+        ClientAuthenticationFacade facade = mock(ClientAuthenticationFacade.class);
+        when(facade.isClient()).thenReturn(partner);
+        mapper.clientAuthenticationFacade = facade;
+    }
+
+    @Nested
+    class DasStudentStatusExposure {
+
+        private final LocalDateTime retrievedAt = LocalDateTime.of(2026, 12, 9, 10, 30);
+
+        private Document studentDocument() {
+            Tenant tenant = buildTenantWithDocument(TenantFileStatus.COMPLETED);
+            setupApartmentSharing(tenant, new ArrayList<>());
+            Document document = tenant.getDocuments().get(0);
+            document.setId(7L);
+            document.setDocumentCategory(DocumentCategory.PROFESSIONAL);
+            document.setDocumentSubCategory(DocumentSubCategory.STUDENT);
+            return document;
+        }
+
+        private DasStudentStatusRepository repositoryWithSummary() {
+            DasStudentStatusRepository repository = mock(DasStudentStatusRepository.class);
+            DasStudentStatusRepository.Summary summary = mock(DasStudentStatusRepository.Summary.class);
+            when(summary.getRetrievedAt()).thenReturn(retrievedAt);
+            when(summary.getAdmissionCount()).thenReturn(2);
+            when(repository.findSummaryByDocumentId(7L)).thenReturn(Optional.of(summary));
+            return repository;
+        }
+
+        @Test
+        void shouldExposeTheSummaryOfTheStudentDocumentToTheTenant() {
+            callerIsPartnerClient(false);
+            mapper.dasStudentStatusRepository = repositoryWithSummary();
+
+            DocumentModel model = mapper.toDocumentModel(studentDocument(), null);
+
+            assertThat(model.getDasStudentStatus()).isNotNull();
+            assertThat(model.getDasStudentStatus().retrievedAt()).isEqualTo(retrievedAt);
+            assertThat(model.getDasStudentStatus().admissionCount()).isEqualTo(2);
+        }
+
+        @Test
+        void shouldNotQueryForOtherDocumentsNorForPartners() {
+            callerIsPartnerClient(false);
+            DasStudentStatusRepository repository = repositoryWithSummary();
+            mapper.dasStudentStatusRepository = repository;
+            UserApi userApi = new UserApi();
+            userApi.setId(200L);
+
+            assertThat(mapper.toDocumentModel(studentDocument(), userApi).getDasStudentStatus()).isNull();
+            Document salary = studentDocument();
+            salary.setDocumentCategory(DocumentCategory.FINANCIAL);
+            salary.setDocumentSubCategory(DocumentSubCategory.SALARY);
+            assertThat(mapper.toDocumentModel(salary, null).getDasStudentStatus()).isNull();
+            verify(repository, never()).findSummaryByDocumentId(any());
+
+            mapper.dasStudentStatusRepository = null;
+            assertThat(mapper.toDocumentModel(studentDocument(), null).getDasStudentStatus()).isNull();
+        }
+
+        // The register steps map without a partner, and a partner token must still get nothing
+        @Test
+        void shouldHideTheSummaryFromAPartnerTokenEvenWithoutAPartnerParameter() {
+            callerIsPartnerClient(true);
+            DasStudentStatusRepository repository = repositoryWithSummary();
+            mapper.dasStudentStatusRepository = repository;
+
+            assertThat(mapper.toDocumentModel(studentDocument(), null).getDasStudentStatus()).isNull();
+            verify(repository, never()).findSummaryByDocumentId(any());
+        }
+
+        @Test
+        void shouldHideTheSummaryWhenTheCallerCannotBeIdentified() {
+            mapper.clientAuthenticationFacade = null;
+            mapper.dasStudentStatusRepository = repositoryWithSummary();
+
+            assertThat(mapper.toDocumentModel(studentDocument(), null).getDasStudentStatus()).isNull();
+        }
+    }
+
+    @Nested
+    class DasStudentStatusEligibilityExposure {
+
+        private Tenant tenant() {
+            Tenant tenant = buildTenantWithDocument(TenantFileStatus.COMPLETED);
+            setupApartmentSharing(tenant, new ArrayList<>());
+            return tenant;
+        }
+
+        @Test
+        void shouldExposeEligibilityOnTenantOwnProfile() {
+            Tenant tenant = tenant();
+            DasStudentStatusEligibility eligibility = mock(DasStudentStatusEligibility.class);
+            when(eligibility.isEligible(tenant)).thenReturn(true);
+            mapper.dasStudentStatusEligibility = eligibility;
+            callerIsPartnerClient(false);
+
+            assertThat(mapper.toTenantModel(tenant, null).isDasStudentStatusEligible()).isTrue();
+        }
+
+        @Test
+        void shouldHideEligibilityFromAPartnerTokenEvenWithoutAPartnerParameter() {
+            Tenant tenant = tenant();
+            DasStudentStatusEligibility eligibility = mock(DasStudentStatusEligibility.class);
+            when(eligibility.isEligible(tenant)).thenReturn(true);
+            mapper.dasStudentStatusEligibility = eligibility;
+            callerIsPartnerClient(true);
+
+            assertThat(mapper.toTenantModel(tenant, null).isDasStudentStatusEligible()).isFalse();
+            verify(eligibility, never()).isEligible(any());
+        }
+
+        // Partners never see it, and the mapper works without the bean (web tests)
+        @Test
+        void shouldHideEligibilityFromPartnersAndWithoutBean() {
+            callerIsPartnerClient(false);
+            Tenant tenant = tenant();
+            UserApi userApi = new UserApi();
+            userApi.setId(200L);
+            DasStudentStatusEligibility eligibility = mock(DasStudentStatusEligibility.class);
+            mapper.dasStudentStatusEligibility = eligibility;
+
+            assertThat(mapper.toTenantModel(tenant, userApi).isDasStudentStatusEligible()).isFalse();
+            verify(eligibility, never()).isEligible(any());
+
+            mapper.dasStudentStatusEligibility = null;
+            assertThat(mapper.toTenantModel(tenant, null).isDasStudentStatusEligible()).isFalse();
         }
     }
 }

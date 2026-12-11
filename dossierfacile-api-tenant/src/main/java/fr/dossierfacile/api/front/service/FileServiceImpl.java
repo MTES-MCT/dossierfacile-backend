@@ -10,6 +10,7 @@ import fr.dossierfacile.common.entity.File;
 import fr.dossierfacile.common.entity.Tenant;
 import fr.dossierfacile.common.enums.ApplicationType;
 import fr.dossierfacile.common.enums.DocumentStatus;
+import fr.dossierfacile.common.repository.DasStudentStatusRepository;
 import fr.dossierfacile.common.repository.TenantCommonRepository;
 import fr.dossierfacile.common.service.interfaces.LogService;
 import fr.dossierfacile.document.analysis.service.DocumentIAService;
@@ -31,6 +32,7 @@ public class FileServiceImpl implements FileService {
     private final TenantCommonRepository tenantRepository;
     private final Producer producer;
     private final DocumentIAService documentIAService;
+    private final DasStudentStatusRepository dasStudentStatusRepository;
 
     @Override
     @Transactional
@@ -51,7 +53,8 @@ public class FileServiceImpl implements FileService {
         tenantRepository.save(tenant);
         documentService.markDocumentAsEdited(document);
 
-        if (document.getFiles().isEmpty()) {
+        // A PROFESSIONAL / STUDENT document may hold the MESR statement alone. It stays, and its PDF is rebuilt.
+        if (document.getFiles().isEmpty() && !dasStudentStatusRepository.existsByDocumentId(document.getId())) {
             logService.saveDocumentDeletedLog(document, tenantFileOwner);
             documentService.delete(document);
             return null;

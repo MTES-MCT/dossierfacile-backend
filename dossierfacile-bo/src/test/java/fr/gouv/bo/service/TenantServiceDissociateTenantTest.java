@@ -83,6 +83,7 @@ class TenantServiceDissociateTenantTest {
                 null,
                 null, // operatorReviewPolicy
                 null,
+                null,
                 null
         );
     }

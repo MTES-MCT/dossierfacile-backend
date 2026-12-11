@@ -92,6 +92,17 @@ class TenantAutoValidationServiceImplTest {
     }
 
     @Test
+    @DisplayName("Should return false for a PROFESSIONAL / STUDENT document")
+    void isEligibleForAutoValidation_student_returnsFalse() {
+        Document document = Document.builder()
+                .documentCategory(DocumentCategory.PROFESSIONAL)
+                .documentSubCategory(DocumentSubCategory.STUDENT)
+                .build();
+
+        assertFalse(tenantAutoValidationService.isEligibleForAutoValidation(document));
+    }
+
+    @Test
     @DisplayName("Should return false when document or subCategory is null")
     void isEligibleForAutoValidation_nullDocument_returnsFalse() {
         assertFalse(tenantAutoValidationService.isEligibleForAutoValidation(null));

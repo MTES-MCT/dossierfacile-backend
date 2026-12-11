@@ -8,6 +8,7 @@ import fr.dossierfacile.api.pdfgenerator.service.templates.ApartmentSharingPdfDo
 import fr.dossierfacile.api.pdfgenerator.service.templates.BOIdentificationPdfDocumentTemplate;
 import fr.dossierfacile.api.pdfgenerator.service.templates.BOPdfDocumentTemplate;
 import fr.dossierfacile.api.pdfgenerator.service.templates.EmptyBOPdfDocumentTemplate;
+import fr.dossierfacile.api.pdfgenerator.service.templates.dasstudentstatement.DasStudentStatementRenderer;
 import fr.dossierfacile.common.entity.*;
 import fr.dossierfacile.common.enums.DocumentCategory;
 import fr.dossierfacile.common.enums.DocumentSubCategory;
@@ -15,6 +16,7 @@ import fr.dossierfacile.common.enums.FileStatus;
 import fr.dossierfacile.common.enums.FileStorageStatus;
 import fr.dossierfacile.common.model.S3Bucket;
 import fr.dossierfacile.common.repository.StorageFileRepository;
+import fr.dossierfacile.common.repository.DasStudentStatusRepository;
 import fr.dossierfacile.common.repository.WatermarkDocumentRepository;
 import fr.dossierfacile.common.service.interfaces.EncryptionKeyService;
 import fr.dossierfacile.common.service.interfaces.FileStorageService;
@@ -55,6 +57,8 @@ public class PdfGeneratorServiceImpl implements PdfGeneratorService {
     private final ApartmentSharingPdfDossierFileGenerationServiceImpl pdfFileGenerationService;
     private final EncryptionKeyService encryptionKeyService;
     private final DocumentRepository documentRepository;
+    private final DasStudentStatusRepository dasStudentStatusRepository;
+    private final DasStudentStatementRenderer dasStudentStatementRenderer;
 
     @Value("${pdf.generation.reattempts}")
     private Integer maxRetries;
@@ -131,6 +135,15 @@ public class PdfGeneratorServiceImpl implements PdfGeneratorService {
             return emptyBOPdfDocumentTemplate.render(document);
         }
 
+        // On a PROFESSIONAL / STUDENT document the MESR statement opens the PDF, before the files the tenant uploaded.
+        // Alone, it is the document and stays as rendered (text, PDF/UA tags), like the explanations above.
+        Optional<DasStudentStatus> dasStudentStatus = documentSubCategory == DocumentSubCategory.STUDENT
+                ? dasStudentStatusRepository.findByDocumentId(documentId)
+                : Optional.empty();
+        if (dasStudentStatus.isPresent() && CollectionUtils.isEmpty(files)) {
+            return dasStudentStatementRenderer.render(dasStudentStatus.get(), document.getTenant());
+        }
+
         if (!CollectionUtils.isEmpty(files)) {
             BOPdfDocumentTemplate pdfDocumentTemplateToUse = (documentCategory == IDENTIFICATION
                     || documentCategory == IDENTIFICATION_LEGAL_PERSON) ? identificationPdfDocumentTemplate : boPdfDocumentTemplate;
@@ -157,6 +170,10 @@ public class PdfGeneratorServiceImpl implements PdfGeneratorService {
             if (documentSubCategory == DocumentSubCategory.OTHER_RESIDENCY) {
                 // Prepend the explanation page so the reader sees both the text and the uploaded proof
                 fileInputStreams.add(0, new FileInputStream(emptyBOPdfDocumentTemplate.render(document), MediaType.APPLICATION_PDF));
+            }
+            if (dasStudentStatus.isPresent()) {
+                fileInputStreams.add(0, new FileInputStream(dasStudentStatementRenderer.render(dasStudentStatus.get(), document.getTenant()),
+                        MediaType.APPLICATION_PDF));
             }
             return pdfDocumentTemplateToUse.render(fileInputStreams);
 

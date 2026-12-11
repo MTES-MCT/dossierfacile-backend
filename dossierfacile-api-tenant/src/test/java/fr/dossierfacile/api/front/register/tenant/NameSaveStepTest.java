@@ -1,5 +1,6 @@
 package fr.dossierfacile.api.front.register.tenant;
 
+import fr.dossierfacile.api.front.das.studentstatus.DasStudentStatusRemoval;
 import fr.dossierfacile.api.front.mapper.TenantMapperImpl;
 import fr.dossierfacile.api.front.register.form.tenant.NamesForm;
 import fr.dossierfacile.api.front.security.interfaces.ClientAuthenticationFacade;
@@ -56,6 +57,8 @@ class NameSaveStepTest {
     OperatorReviewPolicy operatorReviewPolicy;
     @MockitoBean
     LotteryTicketService lotteryTicketService;
+    @MockitoBean
+    DasStudentStatusRemoval dasStudentStatusRemoval;
 
     @Test
     @WithMockUser(username = "test", authorities = "SCOPE_dossier")
