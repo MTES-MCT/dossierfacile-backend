@@ -3,7 +3,6 @@ package fr.dossierfacile.scheduler.tasks.ownerwarning;
 import fr.dossierfacile.common.entity.Owner;
 import fr.dossierfacile.common.enums.OwnerLogType;
 import fr.dossierfacile.common.service.interfaces.ConfirmationTokenService;
-import fr.dossierfacile.common.service.interfaces.KeycloakCommonService;
 import fr.dossierfacile.common.service.interfaces.LogService;
 import fr.dossierfacile.common.utils.TransactionalUtil;
 import fr.dossierfacile.scheduler.tasks.tenantwarning.WarningMailSender;
@@ -22,7 +21,7 @@ public class OwnerWarningService {
     private final WarningMailSender mailSender;
     private final ConfirmationTokenService confirmationTokenService;
     private final OwnerRepository ownerRepository;
-    private final KeycloakCommonService keycloakCommonService;
+    private final OwnerKeycloakService ownerKeycloakService;
 
     /**
      * Handles owner warnings (0, 1) in a transaction.
@@ -55,8 +54,8 @@ public class OwnerWarningService {
         // 1. Log the deletion first (while we still have the owner data)
         logService.saveLogWithOwnerData(OwnerLogType.ACCOUNT_DELETED, owner);
 
-        // 2. Delete from Keycloak
-        keycloakCommonService.deleteKeycloakUser(owner);
+        // 2. Delete from Keycloak. A failure rolls back the transaction, so the next run retries this owner
+        ownerKeycloakService.deleteAccount(owner);
 
         // 3. Delete from database
         ownerRepository.delete(owner);
