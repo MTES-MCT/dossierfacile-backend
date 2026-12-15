@@ -57,6 +57,20 @@ public class DocumentAnalysisServiceImpl {
         }
     }
 
+    /**
+     * Removes the report from the document but keeps the row, as when a document is deleted.
+     */
+    public void detachReport(Document document) {
+        var report = document.getDocumentAnalysisReport();
+        if (report == null) {
+            return;
+        }
+        report.setDocument(null);
+        document.setDocumentAnalysisReport(null);
+        // Flushed now because document_id is unique and a new report may be inserted in the same transaction
+        documentAnalysisReportRepository.saveAndFlush(report);
+    }
+
     private DocumentAnalysisReport getDocumentReport(Document document) {
         DocumentAnalysisReport previousReport = document.getDocumentAnalysisReport();
 

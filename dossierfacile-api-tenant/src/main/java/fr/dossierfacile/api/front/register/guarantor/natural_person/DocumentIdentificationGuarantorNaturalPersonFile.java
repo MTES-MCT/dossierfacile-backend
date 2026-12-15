@@ -18,6 +18,7 @@ import fr.dossierfacile.common.enums.DocumentStatus;
 import fr.dossierfacile.common.enums.DocumentSubCategory;
 import fr.dossierfacile.common.enums.TypeGuarantor;
 import fr.dossierfacile.common.repository.TenantCommonRepository;
+import fr.dossierfacile.document.analysis.service.DocumentIAService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -37,6 +38,7 @@ public class DocumentIdentificationGuarantorNaturalPersonFile extends AbstractDo
     private final DocumentService documentService;
     private final TenantStatusService tenantStatusService;
     private final ApartmentSharingService apartmentSharingService;
+    private final DocumentIAService documentIAService;
 
     @Override
     protected DocumentSaveResult saveDocument(Tenant tenant,
@@ -56,6 +58,9 @@ public class DocumentIdentificationGuarantorNaturalPersonFile extends AbstractDo
         boolean created = document.getId() == null;
         document.setDocumentStatus(DocumentStatus.TO_PROCESS);
         document.setDocumentDeniedReasons(null);
+        if (document.getDocumentSubCategory() != documentSubCategory) {
+            documentIAService.detachAnalysisReport(document);
+        }
         document.setDocumentSubCategory(documentSubCategory);
 
         documentRepository.save(document);

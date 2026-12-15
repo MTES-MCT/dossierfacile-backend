@@ -209,4 +209,25 @@ class DocumentAnalysisServiceImplTest {
         Assertions.assertTrue(report.getFailedRules().isEmpty());
         Assertions.assertEquals(DocumentAnalysisStatus.UNDEFINED, report.getAnalysisStatus());
     }
+
+    @Test
+    void should_detach_report_and_keep_its_row() {
+        DocumentAnalysisReport report = DocumentAnalysisReport.builder().dataDocumentId(1L).build();
+        Document document = Document.builder().id(1L).documentAnalysisReport(report).build();
+        report.setDocument(document);
+
+        documentAnalysisService.detachReport(document);
+
+        Assertions.assertNull(document.getDocumentAnalysisReport());
+        Assertions.assertNull(report.getDocument());
+        Assertions.assertEquals(1L, report.getDataDocumentId());
+        verify(documentAnalysisReportRepository).saveAndFlush(report);
+    }
+
+    @Test
+    void should_do_nothing_when_there_is_no_report_to_detach() {
+        documentAnalysisService.detachReport(new Document());
+
+        verify(documentAnalysisReportRepository, never()).saveAndFlush(any());
+    }
 }

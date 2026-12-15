@@ -5,7 +5,6 @@ import fr.dossierfacile.common.entity.DocumentAnalysisRule;
 import fr.dossierfacile.common.entity.DocumentRule;
 import fr.dossierfacile.common.entity.rule.NamesRuleData;
 import fr.dossierfacile.document.analysis.rule.validator.RuleValidatorOutput;
-import fr.dossierfacile.document.analysis.rule.validator.document_ia.BaseDocumentIAValidator;
 import fr.dossierfacile.document.analysis.rule.validator.document_ia.mapper.DocumentIAMergerMapper;
 import fr.dossierfacile.document.analysis.rule.validator.french_identity_card.document_ia_model.DocumentIdentity;
 import fr.dossierfacile.document.analysis.util.NameUtil;
@@ -14,7 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.List;
 
 @Slf4j
-public class FrenchIdentityCardNameMatch extends BaseDocumentIAValidator {
+public class FrenchIdentityCardNameMatch extends BaseFrenchIdentityCardValidator {
 
     @Override
     protected boolean isBlocking() {
@@ -33,7 +32,7 @@ public class FrenchIdentityCardNameMatch extends BaseDocumentIAValidator {
 
     @Override
     public RuleValidatorOutput validate(Document document) {
-        var documentIAAnalyses = this.getSuccessfulDocumentIAAnalyses(document);
+        var documentIAAnalyses = this.getIdentityCardAnalyses(document);
 
         var nameToMatch = getNamesFromDocument(document);
 

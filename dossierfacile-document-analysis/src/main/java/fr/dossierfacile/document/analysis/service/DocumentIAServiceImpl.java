@@ -81,15 +81,26 @@ public class DocumentIAServiceImpl implements DocumentIAService {
                 .filter(Objects::nonNull)
                 .toList();
 
+        if (analysis.isEmpty()) {
+            // The last analysed file was deleted, so the report no longer describes the document
+            detachAnalysisReport(document);
+            return;
+        }
+
         var startedAnalysis = analysis.stream()
                 .filter(it -> it.getAnalysisStatus() == DocumentIAFileAnalysisStatus.STARTED)
                 .count();
 
-        // If we have some analysis and anyone is in STARTED status we can analyze the document.
-        if (!analysis.isEmpty() && startedAnalysis == 0) {
+        // If no analysis is in STARTED status we can analyze the document.
+        if (startedAnalysis == 0) {
             log.warn("Start document analysis for document id: {}", document.getId());
             documentAnalysisService.analyseDocument(document);
         }
+    }
+
+    @Override
+    public void detachAnalysisReport(Document document) {
+        documentAnalysisService.detachReport(document);
     }
 
     @Override

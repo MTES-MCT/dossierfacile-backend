@@ -3,6 +3,7 @@ package fr.dossierfacile.document.analysis.rule.validator.french_identity_card;
 import fr.dossierfacile.common.entity.*;
 import fr.dossierfacile.common.enums.DocumentIAFileAnalysisStatus;
 import fr.dossierfacile.common.model.document_ia.BarcodeModel;
+import fr.dossierfacile.common.model.document_ia.ClassificationModel;
 import fr.dossierfacile.common.model.document_ia.ExtractionModel;
 import fr.dossierfacile.common.model.document_ia.GenericProperty;
 import fr.dossierfacile.common.model.document_ia.ResultModel;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 import java.util.Objects;
@@ -51,6 +53,7 @@ class FrenchIdentityCardNameMatchTest {
                 .build();
 
         ResultModel result = ResultModel.builder()
+                .classification(ClassificationModel.builder().documentType("cni").build())
                 .extraction(extraction)
                 .barcodes(List.of())
                 .build();
@@ -103,6 +106,7 @@ class FrenchIdentityCardNameMatchTest {
                 .build();
 
         ResultModel result = ResultModel.builder()
+                .classification(ClassificationModel.builder().documentType("cni").build())
                 .barcodes(List.of(barcode))
                 .extraction(null)
                 .build();
@@ -494,5 +498,31 @@ class FrenchIdentityCardNameMatchTest {
 
         Assertions.assertThat(out.isValid()).isTrue();
         Assertions.assertThat(out.ruleLevel()).isEqualTo(RuleValidatorOutput.RuleLevel.PASSED);
+    }
+
+    @ParameterizedTest(name = "classified as {0}")
+    @ValueSource(strings = {"passeport", "autre"})
+    @DisplayName("Ignore le nom lu sur un fichier qui n'est pas une carte d'identité")
+    void ignore_name_read_on_other_document_types(String documentType) {
+        DocumentIAFileAnalysis card = iaAnalysisWithExtraction("Dupont", "Jean");
+        DocumentIAFileAnalysis otherFile = iaAnalysisWithExtraction("Martin", "Sophie");
+        otherFile.getResult().getClassification().setDocumentType(documentType);
+
+        // The merger keeps the last file first, so the other file would win if it was not filtered out
+        Document doc = documentWithIaAnalysesAndTenant("Jean", "Dupont", null, card, otherFile);
+        RuleValidatorOutput out = validate(doc);
+
+        Assertions.assertThat(out.ruleLevel()).isEqualTo(RuleValidatorOutput.RuleLevel.PASSED);
+    }
+
+    @Test
+    @DisplayName("INCONCLUSIVE quand le fichier n'a pas de classification")
+    void inconclusive_when_file_is_not_classified() {
+        DocumentIAFileAnalysis analysis = iaAnalysisWithExtraction("Dupont", "Jean");
+        analysis.getResult().setClassification(null);
+
+        RuleValidatorOutput out = validate(documentWithIaAnalysesAndTenant("Jean", "Dupont", null, analysis));
+
+        Assertions.assertThat(out.ruleLevel()).isEqualTo(RuleValidatorOutput.RuleLevel.INCONCLUSIVE);
     }
 }

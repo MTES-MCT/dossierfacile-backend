@@ -308,6 +308,7 @@ class DocumentIAServiceImplTest {
         documentIAService.analyseDocument(document);
 
         verify(documentAnalysisService, never()).analyseDocument(any(Document.class));
+        verify(documentAnalysisService).detachReport(document);
     }
 
     @Test
@@ -329,6 +330,7 @@ class DocumentIAServiceImplTest {
         documentIAService.analyseDocument(document);
 
         verify(documentAnalysisService, never()).analyseDocument(any(Document.class));
+        verify(documentAnalysisService, never()).detachReport(any(Document.class));
     }
 
     @Test
