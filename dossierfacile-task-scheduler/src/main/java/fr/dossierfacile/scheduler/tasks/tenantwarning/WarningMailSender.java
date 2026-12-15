@@ -169,7 +169,17 @@ public class WarningMailSender {
         }
     }
 
+    private static boolean isInvalidRecipient(ApiException e) {
+        return e.getCode() == 400 && e.getResponseBody() != null && e.getResponseBody().contains("email is not valid in to");
+    }
+
     private void logBrevoApiError(String method, Long userId, Long templateId, ApiException e) {
+        if (isInvalidRecipient(e)) {
+            // A single ERROR log marks the whole task as failed, which one malformed address does not justify
+            log.warn("Brevo rejected the email address in {} - userId: {}, templateId: {}, responseBody: {}",
+                    method, userId, templateId, e.getResponseBody());
+            return;
+        }
         log.error("Brevo API error in {} - userId: {}, templateId: {}, httpCode: {}, responseBody: {}",
                 method,
                 userId,

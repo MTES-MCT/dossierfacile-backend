@@ -15,6 +15,7 @@ spring.datasource.password=your_very_secure_password
 # keycloak
 keycloak.server.url=http://localhost:8085/auth
 keycloak.server.realm=dossier-facile
+keycloak.server.owner.realm=dossier-facile-owner
 keycloak.server.client.id=dossier-facile-api
 keycloak.server.client.secret=
 # email service
