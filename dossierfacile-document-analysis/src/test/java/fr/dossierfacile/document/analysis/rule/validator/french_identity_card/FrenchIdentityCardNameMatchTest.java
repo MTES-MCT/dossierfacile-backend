@@ -1,6 +1,7 @@
 package fr.dossierfacile.document.analysis.rule.validator.french_identity_card;
 
 import fr.dossierfacile.common.entity.*;
+import fr.dossierfacile.common.entity.rule.NamesRuleData;
 import fr.dossierfacile.common.enums.DocumentIAFileAnalysisStatus;
 import fr.dossierfacile.common.model.document_ia.BarcodeModel;
 import fr.dossierfacile.common.model.document_ia.ClassificationModel;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -351,8 +353,8 @@ class FrenchIdentityCardNameMatchTest {
         DocumentIAFileAnalysis analysis = iaAnalysisWith2DDoc(
                 "Dupont",
                 null,
-                "Jean",
-                null
+                null,
+                "Jean/Paul" // liste_prenoms
         );
 
         Document doc = documentWithIaAnalysesAndTenant(tenantFirstName, tenantLastName, null, analysis);
@@ -368,6 +370,51 @@ class FrenchIdentityCardNameMatchTest {
                 Arguments.of("Jean", "Martin", "Nom de famille différent"),
                 Arguments.of("Pierre", "Martin", "Prénom et nom différents")
         );
+    }
+
+    // Document IA returns only the first of the first names printed on the card
+    @Test
+    @DisplayName("INCONCLUSIVE quand le nom correspond mais pas le seul prénom lu sur la carte")
+    void inconclusive_when_the_only_first_name_read_is_different() {
+        Document doc = documentWithIaAnalysesAndTenant("Robin", "Dupont", null, iaAnalysisWithExtraction("Dupont", "Jean"));
+        RuleValidatorOutput out = validate(doc);
+
+        Assertions.assertThat(out.isValid()).isFalse();
+        Assertions.assertThat(out.ruleLevel()).isEqualTo(RuleValidatorOutput.RuleLevel.INCONCLUSIVE);
+        Assertions.assertThat(out.rule().getRuleData()).isEqualTo(new NamesRuleData(
+                new NamesRuleData.Name("Robin", "Dupont", null), List.of(new NamesRuleData.Name("Jean", "Dupont", null))));
+    }
+
+    @Test
+    @DisplayName("FAILED quand le nom lu sur la carte est différent, même avec un seul prénom lu")
+    void failed_when_the_last_name_read_is_different() {
+        DocumentIAFileAnalysis analysis = iaAnalysisWithExtraction("Dupont", "Jean");
+
+        Assertions.assertThat(validate(documentWithIaAnalysesAndTenant("Jean", "Martin", null, analysis)).ruleLevel())
+                .isEqualTo(RuleValidatorOutput.RuleLevel.FAILED);
+        Assertions.assertThat(validate(documentWithIaAnalysesAndTenant("Robin", "Martin", null, analysis)).ruleLevel())
+                .isEqualTo(RuleValidatorOutput.RuleLevel.FAILED);
+    }
+
+    @Test
+    @DisplayName("FAILED quand le nom est différent et que le nom d'usage saisi est vide")
+    void failed_when_the_last_name_is_different_and_the_preferred_name_is_empty() {
+        DocumentIAFileAnalysis analysis = iaAnalysisWith2DDoc("Dupont", "Bernard", null, "Marie");
+
+        RuleValidatorOutput out = validate(documentWithIaAnalysesAndTenant("Marie", "Martin", "", analysis));
+
+        Assertions.assertThat(out.ruleLevel()).isEqualTo(RuleValidatorOutput.RuleLevel.FAILED);
+    }
+
+    @ParameterizedTest(name = "[{0}] [{1}]")
+    @CsvSource({"Jean, ''", "Jean, -", "'', Dupont", "-, Dupont"})
+    @DisplayName("INCONCLUSIVE quand le nom attendu est vide ou sans aucune lettre")
+    void inconclusive_when_the_expected_name_cannot_be_compared(String firstName, String lastName) {
+        DocumentIAFileAnalysis analysis = iaAnalysisWith2DDoc("Dupont", null, null, "Jean/Paul");
+
+        RuleValidatorOutput out = validate(documentWithIaAnalysesAndTenant(firstName, lastName, null, analysis));
+
+        Assertions.assertThat(out.ruleLevel()).isEqualTo(RuleValidatorOutput.RuleLevel.INCONCLUSIVE);
     }
 
     @Test

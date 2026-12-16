@@ -15,11 +15,6 @@ public abstract class BaseFrenchIdentityCardValidator extends BaseDocumentIAVali
      * renewal receipt, whose name and dates must not be merged with those of the card.
      */
     protected List<DocumentIAFileAnalysis> getIdentityCardAnalyses(Document document) {
-        return getSuccessfulDocumentIAAnalyses(document).stream()
-                .filter(analysis -> {
-                    var classification = analysis.getResult().getClassification();
-                    return classification != null && DOCUMENT_IA_DOCUMENT_TYPE.equals(classification.getDocumentType());
-                })
-                .toList();
+        return getAnalysesClassifiedAs(document, DOCUMENT_IA_DOCUMENT_TYPE);
     }
 }

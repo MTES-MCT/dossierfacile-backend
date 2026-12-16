@@ -31,7 +31,7 @@ public class DocumentIAConfig {
     private static final String FEATURE_FLAG_RESIDENCY_ANALYSIS_KEY = "document-ia-residency-classification";
     private static final String FEATURE_FLAG_PROPERTY_TAX_ANALYSIS_KEY = "document-ia-property-tax-analysis";
     private static final String FEATURE_FLAG_PROFESSIONAL_ANALYSIS_KEY = "document-ia-professional-analysis";
-    private static final String FEATURE_FLAG_IDENTITY_CARD_ANALYSIS_KEY = "document-ia-identity-card-analysis";
+    private static final String FEATURE_FLAG_IDENTITY_ANALYSIS_KEY = "document-ia-identity-analysis";
 
     @Data
     public static class WorkflowConfig {
@@ -75,16 +75,16 @@ public class DocumentIAConfig {
             return featureFlagService.isFeatureEnabledForUser(tenantId, FEATURE_FLAG_PROFESSIONAL_ANALYSIS_KEY);
         }
 
-        if (document.getDocumentSubCategory() == DocumentSubCategory.FRENCH_IDENTITY_CARD) {
+        if (List.of(DocumentSubCategory.FRENCH_IDENTITY_CARD, DocumentSubCategory.FRENCH_PASSPORT).contains(document.getDocumentSubCategory())) {
             return !belongsToLegalPersonGuarantor(document) &&
-                    featureFlagService.isFeatureEnabledForUser(tenantId, FEATURE_FLAG_IDENTITY_CARD_ANALYSIS_KEY);
+                    featureFlagService.isFeatureEnabledForUser(tenantId, FEATURE_FLAG_IDENTITY_ANALYSIS_KEY);
         }
 
         return false;
     }
 
     // The representative's full name is typed in a single field and stored as the first name,
-    // so the name rule would compare it with the wrong part of the card.
+    // so the name rule would compare it with the wrong part of the document.
     private boolean belongsToLegalPersonGuarantor(Document document) {
         return document.getGuarantor() != null && document.getGuarantor().getTypeGuarantor() == TypeGuarantor.LEGAL_PERSON;
     }

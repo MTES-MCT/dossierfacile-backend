@@ -346,6 +346,16 @@ class FrenchIdentityCardExpirationRuleTest {
     }
 
     @Test
+    @DisplayName("Sans date de délivrance, la carte est valide jusqu'à sa date d'expiration incluse")
+    void valid_up_to_the_expiration_date_without_delivery_date() {
+        Document doc = documentWithIaAnalyses(iaAnalysisWithExtraction("X4RTBPFW4", "1990-07-13", null, "2030-02-11"));
+        LocalDate lastDay = LocalDate.of(2030, 2, 11);
+
+        assertConclusion(ruleAt(lastDay).validate(doc), RuleValidatorOutput.RuleLevel.PASSED, lastDay);
+        Assertions.assertThat(ruleAt(lastDay.plusDays(1)).validate(doc).ruleLevel()).isEqualTo(RuleValidatorOutput.RuleLevel.INCONCLUSIVE);
+    }
+
+    @Test
     @DisplayName("INCONCLUSIVE quand deux cartes ont des dates différentes, quel que soit l'ordre des fichiers")
     void inconclusive_when_two_cards_have_different_dates() {
         DocumentIAFileAnalysis expiredCard = iaAnalysisWithExtraction("150292310285", "1990-07-13", "2015-02-12", "2025-02-11");

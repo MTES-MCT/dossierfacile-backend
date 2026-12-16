@@ -7,7 +7,7 @@ import fr.dossierfacile.common.entity.rule.NamesRuleData;
 import fr.dossierfacile.document.analysis.rule.validator.RuleValidatorOutput;
 import fr.dossierfacile.document.analysis.rule.validator.document_ia.mapper.DocumentIAMergerMapper;
 import fr.dossierfacile.document.analysis.rule.validator.french_identity_card.document_ia_model.DocumentIdentity;
-import fr.dossierfacile.document.analysis.util.NameUtil;
+import fr.dossierfacile.document.analysis.rule.validator.util.IdentityDocumentNameComparator;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
@@ -58,13 +58,9 @@ public class FrenchIdentityCardNameMatch extends BaseFrenchIdentityCardValidator
                     RuleValidatorOutput.RuleLevel.INCONCLUSIVE);
         }
 
-        var isNameMatch = false;
-
         var extractedIdentity = new DocumentIAMergerMapper().map(documentIAAnalyses, DocumentIdentity.class);
 
-        if (extractedIdentity.isPresent() && extractedIdentity.get().isValid()) {
-            isNameMatch = NameUtil.isNameMatching(nameToMatch, extractedIdentity.get());
-        } else {
+        if (extractedIdentity.isEmpty() || !extractedIdentity.get().isValid()) {
             return new RuleValidatorOutput(false, isBlocking(), DocumentAnalysisRule.documentInconclusiveRuleFromWithData(getRule(), namesRuleData),
                     RuleValidatorOutput.RuleLevel.INCONCLUSIVE);
         }
@@ -82,13 +78,14 @@ public class FrenchIdentityCardNameMatch extends BaseFrenchIdentityCardValidator
                 listOfExtractedNames
         );
 
-        if (isNameMatch) {
-            return new RuleValidatorOutput(true, isBlocking(), DocumentAnalysisRule.documentPassedRuleFromWithData(getRule(), namesRuleData),
-                    RuleValidatorOutput.RuleLevel.PASSED);
-        } else {
-            return new RuleValidatorOutput(false, isBlocking(), DocumentAnalysisRule.documentFailedRuleFromWithData(getRule(), namesRuleData),
-                    RuleValidatorOutput.RuleLevel.FAILED);
-        }
+        var level = IdentityDocumentNameComparator.compare(nameToMatch, extractedIdentity.get());
+
+        return switch (level) {
+            case PASSED -> new RuleValidatorOutput(true, isBlocking(), DocumentAnalysisRule.documentPassedRuleFromWithData(getRule(), namesRuleData), level);
+            case FAILED -> new RuleValidatorOutput(false, isBlocking(), DocumentAnalysisRule.documentFailedRuleFromWithData(getRule(), namesRuleData), level);
+            case INCONCLUSIVE ->
+                new RuleValidatorOutput(false, isBlocking(), DocumentAnalysisRule.documentInconclusiveRuleFromWithData(getRule(), namesRuleData), level);
+        };
     }
 
     @Override

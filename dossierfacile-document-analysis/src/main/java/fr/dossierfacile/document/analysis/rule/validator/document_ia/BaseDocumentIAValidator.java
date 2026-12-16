@@ -25,6 +25,15 @@ public abstract class BaseDocumentIAValidator extends AbstractDocumentRuleValida
                 .toList();
     }
 
+    protected List<DocumentIAFileAnalysis> getAnalysesClassifiedAs(Document document, String documentType) {
+        return getSuccessfulDocumentIAAnalyses(document).stream()
+                .filter(analysis -> {
+                    var classification = analysis.getResult().getClassification();
+                    return classification != null && documentType.equals(classification.getDocumentType());
+                })
+                .toList();
+    }
+
     protected boolean hasAnyNonSuccessfulDocumentIAAnalyses(Document document) {
         return !document.getFiles().stream()
                 .map(File::getDocumentIAFileAnalysis)

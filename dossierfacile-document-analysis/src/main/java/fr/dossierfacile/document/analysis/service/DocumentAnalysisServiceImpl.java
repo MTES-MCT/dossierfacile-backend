@@ -34,6 +34,8 @@ public class DocumentAnalysisServiceImpl {
             boolean hasFailed = !report.getFailedRules().isEmpty();
             boolean hasInconclusive = !report.getInconclusiveRules().isEmpty();
             boolean hasPassed = !report.getPassedRules().isEmpty();
+            // process() sets this status only when a rule throws, and the next rules did not run
+            boolean hasRuleException = report.getAnalysisStatus() == DocumentAnalysisStatus.UNDEFINED;
 
             // Empty set -> undefined
             if (!hasFailed && !hasInconclusive && !hasPassed) {
@@ -41,8 +43,8 @@ public class DocumentAnalysisServiceImpl {
                 // Any failed -> denied
             } else if (hasFailed) {
                 report.setAnalysisStatus(DocumentAnalysisStatus.DENIED);
-                // No failed, but some inconclusive -> undefined
-            } else if (hasInconclusive) {
+                // No failed, but some inconclusive or not executed -> undefined
+            } else if (hasInconclusive || hasRuleException) {
                 report.setAnalysisStatus(DocumentAnalysisStatus.UNDEFINED);
                 // Only passed -> checked
             } else {

@@ -7,11 +7,10 @@ import fr.dossierfacile.common.enums.DocumentSubCategory;
 import fr.dossierfacile.common.enums.TypeGuarantor;
 import fr.dossierfacile.common.service.interfaces.FeatureFlagService;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -64,29 +63,25 @@ class DocumentIAConfigTest {
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = {true, false})
-    void should_follow_identity_card_feature_flag_for_tenant(boolean enabled) {
-        Document document = Document.builder()
-                .documentSubCategory(DocumentSubCategory.FRENCH_IDENTITY_CARD)
-                .tenant(new Tenant())
-                .build();
-        when(featureFlagService.isFeatureEnabledForUser(TENANT_ID, "document-ia-identity-card-analysis")).thenReturn(enabled);
+    @CsvSource({
+            "FRENCH_IDENTITY_CARD, true",
+            "FRENCH_IDENTITY_CARD, false",
+            "FRENCH_PASSPORT, true",
+            "FRENCH_PASSPORT, false"
+    })
+    void should_follow_identity_feature_flag(DocumentSubCategory subCategory, boolean enabled) {
+        Document tenantDocument = Document.builder().documentSubCategory(subCategory).tenant(new Tenant()).build();
+        Document guarantorDocument = guarantorDocument(subCategory, TypeGuarantor.NATURAL_PERSON);
+        when(featureFlagService.isFeatureEnabledForUser(TENANT_ID, "document-ia-identity-analysis")).thenReturn(enabled);
 
-        assertThat(documentIAConfig.hasToSendFileForAnalysis(document, TENANT_ID)).isEqualTo(enabled);
+        assertThat(documentIAConfig.hasToSendFileForAnalysis(tenantDocument, TENANT_ID)).isEqualTo(enabled);
+        assertThat(documentIAConfig.hasToSendFileForAnalysis(guarantorDocument, TENANT_ID)).isEqualTo(enabled);
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = {true, false})
-    void should_follow_identity_card_feature_flag_for_natural_person_guarantor(boolean enabled) {
-        Document document = identityCardOfGuarantor(TypeGuarantor.NATURAL_PERSON);
-        when(featureFlagService.isFeatureEnabledForUser(TENANT_ID, "document-ia-identity-card-analysis")).thenReturn(enabled);
-
-        assertThat(documentIAConfig.hasToSendFileForAnalysis(document, TENANT_ID)).isEqualTo(enabled);
-    }
-
-    @Test
-    void should_not_send_identity_card_of_legal_person_representative() {
-        Document document = identityCardOfGuarantor(TypeGuarantor.LEGAL_PERSON);
+    @EnumSource(value = DocumentSubCategory.class, names = {"FRENCH_IDENTITY_CARD", "FRENCH_PASSPORT"})
+    void should_not_send_identity_document_of_legal_person_representative(DocumentSubCategory subCategory) {
+        Document document = guarantorDocument(subCategory, TypeGuarantor.LEGAL_PERSON);
 
         assertThat(documentIAConfig.hasToSendFileForAnalysis(document, TENANT_ID)).isFalse();
         // Checking the flag would assign the user to the rollout
@@ -94,7 +89,7 @@ class DocumentIAConfigTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = DocumentSubCategory.class, names = {"FRENCH_PASSPORT", "FRENCH_RESIDENCE_PERMIT", "DRIVERS_LICENSE"})
+    @EnumSource(value = DocumentSubCategory.class, names = {"FRENCH_RESIDENCE_PERMIT", "DRIVERS_LICENSE"})
     void should_not_send_other_identity_documents(DocumentSubCategory subCategory) {
         Document document = Document.builder().documentSubCategory(subCategory).build();
 
@@ -102,9 +97,9 @@ class DocumentIAConfigTest {
         verifyNoInteractions(featureFlagService);
     }
 
-    private static Document identityCardOfGuarantor(TypeGuarantor typeGuarantor) {
+    private static Document guarantorDocument(DocumentSubCategory subCategory, TypeGuarantor typeGuarantor) {
         return Document.builder()
-                .documentSubCategory(DocumentSubCategory.FRENCH_IDENTITY_CARD)
+                .documentSubCategory(subCategory)
                 .guarantor(Guarantor.builder().typeGuarantor(typeGuarantor).build())
                 .build();
     }

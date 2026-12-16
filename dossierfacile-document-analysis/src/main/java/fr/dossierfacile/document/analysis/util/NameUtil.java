@@ -56,30 +56,44 @@ public class NameUtil {
         return NON_ALPHABETIC.matcher(withoutAccents).replaceAll("").toUpperCase(Locale.ROOT);
     }
 
+    public static boolean hasLetter(@Nullable String name) {
+        return !sanitizeForComparison(name).isEmpty();
+    }
+
     public static boolean isNameMatching(IDocumentIdentity document, IDocumentIdentity extractedIdentity) {
+        return isLastNameMatching(document, extractedIdentity) && isFirstNameMatching(document, extractedIdentity);
+    }
+
+    private static boolean isFirstNameMatching(IDocumentIdentity document, IDocumentIdentity extractedIdentity) {
         List<String> documentSanitizedFirstNames = document.getFirstNames().stream()
                 .map(NameUtil::sanitizeForComparison)
                 .toList();
-        String documentSanitizedLastName = sanitizeForComparison(document.getLastName());
-        String documentSanitizedPreferredName = document.getPreferredName() != null ? sanitizeForComparison(document.getPreferredName()) : null;
-
         List<String> extractedSanitizedFirstNames = extractedIdentity.getFirstNames().stream()
                 .map(NameUtil::sanitizeForComparison)
                 .toList();
-        String extractedSanitizedLastName = sanitizeForComparison(extractedIdentity.getLastName());
-        String extractedSanitizedPreferredName = extractedIdentity.getPreferredName() != null
-                ? sanitizeForComparison(extractedIdentity.getPreferredName())
-                : null;
 
-        boolean hasMatchingFirstName = hasMatchingFirstName(documentSanitizedFirstNames, extractedSanitizedFirstNames);
-        boolean hasMatchingLastName = hasMatchingLastName(
+        return hasMatchingFirstName(documentSanitizedFirstNames, extractedSanitizedFirstNames);
+    }
+
+    public static boolean isLastNameMatching(IDocumentIdentity document, IDocumentIdentity extractedIdentity) {
+        String documentSanitizedLastName = sanitizeForComparison(document.getLastName());
+        String documentSanitizedPreferredName = sanitizePreferredName(document.getPreferredName());
+        String extractedSanitizedLastName = sanitizeForComparison(extractedIdentity.getLastName());
+        String extractedSanitizedPreferredName = sanitizePreferredName(extractedIdentity.getPreferredName());
+
+        return hasMatchingLastName(
                 documentSanitizedLastName,
                 documentSanitizedPreferredName,
                 extractedSanitizedLastName,
                 extractedSanitizedPreferredName
         );
+    }
 
-        return hasMatchingLastName && hasMatchingFirstName;
+    // The form may save an empty preferred name. Every name contains an empty one, so it would match any last name.
+    @Nullable
+    private static String sanitizePreferredName(@Nullable String preferredName) {
+        String sanitizedName = sanitizeForComparison(preferredName);
+        return sanitizedName.isEmpty() ? null : sanitizedName;
     }
 
     private static boolean hasMatchingFirstName(List<String> documentFirstNames, List<String> extractedFirstNames) {
