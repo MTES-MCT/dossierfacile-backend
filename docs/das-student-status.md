@@ -20,7 +20,7 @@ tout document. Jamais les données brutes.
 ## Flux
 
 ```
-tenantv3 ──keycloak.login(idpHint=oidc, ?dasStudentStatus=1)──▶ Keycloak ──/authorize scopes mesri_*──▶ FranceConnect
+tenantv3 ──keycloak.login(idpHint=oidc, scope=das-student, ?dasStudentStatus=1)──▶ Keycloak ──/authorize identité + mesri_*──▶ FranceConnect
 tenantv3 ◀── JWT ── Keycloak ◀── access_token FC (60 s, storeToken) ◀── FranceConnect
 tenantv3 ──POST /api/register/documentProfessional/dasStudentStatus (Bearer JWT)──▶ api-tenant
 api-tenant ──GET /realms/dossier-facile/broker/oidc/token (Bearer JWT, 5 s)──▶ Keycloak ──▶ access_token FC
@@ -90,14 +90,25 @@ Générer la clé : `openssl rand -base64 32`. Elle doit être identique sur api
 
 Feature flag DB : `das-student-status`. La migration `20261209000000-add-das-student-status.xml`
 
-Keycloak (console admin, non exporté) :
+Keycloak : réglages à faire dans la console admin, aucun dépôt ne les exporte. Au login, FranceConnect ne reçoit que
+les scopes d'identité. Les scopes `mesri_*` ne partent que depuis l'écran étudiant, quand le front demande le client
+scope `das-student`. Il faut une version de l'extension `MTES-MCT/Keycloak-FranceConnect` qui gère les scopes à la
+demande (postérieure à la 7.7.1).
 
-- IdP `oidc` → `defaultScope` += `mesri_identite mesri_admissions mesri_admission_inscrit
-  mesri_admission_regime_formation mesri_admission_commune_etudes mesri_admission_etablissement_etudes`.
-- Mapper « Hardcoded Role » (`oidc-hardcoded-role-mapper`, rôle `broker.read-token`) sur le client Keycloak du
-  front, et sur lui seul (`dossier-facile-frontend`, `dossier-facile-frontend-localhost` en local). Keycloak ne
+- Client scope `das-student`, rattaché en `Optional` au client Keycloak du front, et à lui seul
+  (`dossier-facile-frontend`, `dossier-facile-frontend-localhost` en local). Keycloak répond `invalid_scope` à tout
+  autre client qui le demande.
+- Mapper « Hardcoded Role » (`oidc-hardcoded-role-mapper`, rôle `broker.read-token`) dans ce client scope. Keycloak ne
   remet le jeton FranceConnect sur `/broker/oidc/token` qu'à un jeton qui porte ce rôle. Sans le mapper, il
   répond 403 « Client not authorized to retrieve tokens ».
+- IdP `oidc` :
+  - `Client scope déclencheur` (`fc_on_demand_client_scope`) = `das-student` ;
+  - `Scopes à la demande` (`fc_on_demand_scopes`) = `mesri_identite mesri_admissions mesri_admission_inscrit
+    mesri_admission_regime_formation mesri_admission_commune_etudes mesri_admission_etablissement_etude` ;
+  - aucun scope `mesri_*` dans `defaultScope`.
 - Ne pas donner `read-token` aux utilisateurs, ni dans les rôles par défaut du realm ni à la main. Les clients
   partenaires sont en `fullScopeAllowed`, leurs jetons recopient tous les rôles de l'utilisateur : un partenaire
   pourrait alors récupérer le jeton FranceConnect et interroger API Particulier à la place du locataire.
+
+Ordre de mise en production : l'extension, puis la configuration Keycloak, puis le front. Si le front part avant le
+client scope, Keycloak refuse sa demande et la récupération échoue. Le login normal n'est pas touché.
