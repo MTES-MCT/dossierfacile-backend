@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- Development seed: the partner record of the owner front, the API-side half of the Keycloak
+         client "dfconnect-proprietaire" shipped by the Keycloak development seed. Restricted to the
+         "dev" context like 20261028000000-seed-dev-partner-dfc-demo.xml.
+         It has no url_callback because ValidUrlValidator rejects localhost. Locally, api-owner
+         therefore never emails the owner that an applicant was validated. -->
+    <changeSet id="20261216000000-1" author="dossierfacile" context="dev">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM user_api WHERE name = 'dfconnect-proprietaire'</sqlCheck>
+        </preConditions>
+        <insert tableName="user_api">
+            <column name="name" value="dfconnect-proprietaire"/>
+            <column name="name2" value="DossierFacile Propriétaire"/>
+            <column name="site" value="http://localhost:3000"/>
+            <column name="disabled" valueBoolean="false"/>
+            <column name="completed_status_supported" valueBoolean="false"/>
+        </insert>
+        <rollback>
+            <delete tableName="user_api">
+                <where>name = 'dfconnect-proprietaire'</where>
+            </delete>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>
