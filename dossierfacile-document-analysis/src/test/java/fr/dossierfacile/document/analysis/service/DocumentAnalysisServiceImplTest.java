@@ -4,11 +4,18 @@ import fr.dossierfacile.common.entity.Document;
 import fr.dossierfacile.common.entity.DocumentAnalysisReport;
 import fr.dossierfacile.common.entity.DocumentAnalysisRule;
 import fr.dossierfacile.common.entity.DocumentAnalysisStatus;
+import fr.dossierfacile.common.entity.DocumentIAFileAnalysis;
 import fr.dossierfacile.common.entity.DocumentRule;
+import fr.dossierfacile.common.entity.File;
+import fr.dossierfacile.common.entity.Guarantor;
+import fr.dossierfacile.common.enums.DocumentIAFileAnalysisStatus;
 import fr.dossierfacile.common.enums.DocumentSubCategory;
+import fr.dossierfacile.common.model.document_ia.ClassificationModel;
+import fr.dossierfacile.common.model.document_ia.ResultModel;
 import fr.dossierfacile.common.repository.DocumentAnalysisReportRepository;
 import fr.dossierfacile.common.repository.DocumentCommonRepository;
 import fr.dossierfacile.document.analysis.rule.AbstractRulesValidationService;
+import fr.dossierfacile.document.analysis.rule.PassportRulesValidationService;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -157,6 +164,52 @@ class DocumentAnalysisServiceImplTest {
     }
 
     @Test
+    void should_have_undefined_status_when_a_rule_throws_an_exception_and_none_failed_before() {
+        Guarantor guarantorWithoutFirstName = Guarantor.builder().lastName("Martin").build();
+        DocumentIAFileAnalysis passport = DocumentIAFileAnalysis.builder()
+                .analysisStatus(DocumentIAFileAnalysisStatus.SUCCESS)
+                .result(ResultModel.builder().classification(ClassificationModel.builder().documentType("passeport").build()).build())
+                .build();
+        Document document = Document.builder()
+                .documentSubCategory(DocumentSubCategory.FRENCH_PASSPORT)
+                .guarantor(guarantorWithoutFirstName)
+                .files(List.of(File.builder().documentIAFileAnalysis(passport).build()))
+                .build();
+        when(mapOfValidators.get(DocumentSubCategory.FRENCH_PASSPORT)).thenReturn(new PassportRulesValidationService());
+
+        documentAnalysisService.analyseDocument(document);
+
+        DocumentAnalysisReport report = document.getDocumentAnalysisReport();
+        // The file is recognised as a passport, then the name rule throws an exception because the guarantor has no first name
+        Assertions.assertEquals(
+                List.of(DocumentRule.R_DOCUMENT_IA_ANALYSED, DocumentRule.R_DOCUMENT_IA_CLASSIFICATION),
+                report.getPassedRules().stream().map(DocumentAnalysisRule::getRule).toList());
+        Assertions.assertEquals(DocumentAnalysisStatus.UNDEFINED, report.getAnalysisStatus());
+        verify(documentAnalysisReportRepository).save(report);
+    }
+
+    @Test
+    void should_have_denied_status_when_a_rule_failed_before_another_one_throws_an_exception() {
+        Document document = Document.builder()
+                .documentSubCategory(DocumentSubCategory.MY_NAME)
+                .build();
+        AbstractRulesValidationService validator = mock(AbstractRulesValidationService.class);
+
+        when(mapOfValidators.get(DocumentSubCategory.MY_NAME)).thenReturn(validator);
+        when(validator.process(eq(document), any(DocumentAnalysisReport.class)))
+                .thenAnswer(invocation -> {
+                    DocumentAnalysisReport report = invocation.getArgument(1);
+                    report.setFailedRules(List.of(DocumentAnalysisRule.builder().rule(DocumentRule.R_TAX_PARSE).build()));
+                    report.setAnalysisStatus(DocumentAnalysisStatus.UNDEFINED);
+                    return report;
+                });
+
+        documentAnalysisService.analyseDocument(document);
+
+        Assertions.assertEquals(DocumentAnalysisStatus.DENIED, document.getDocumentAnalysisReport().getAnalysisStatus());
+    }
+
+    @Test
     void should_analyse_residency_document() {
         Document document = Document.builder()
                 .documentSubCategory(DocumentSubCategory.TENANT)
@@ -208,5 +261,26 @@ class DocumentAnalysisServiceImplTest {
         Assertions.assertEquals(existingReport, report);
         Assertions.assertTrue(report.getFailedRules().isEmpty());
         Assertions.assertEquals(DocumentAnalysisStatus.UNDEFINED, report.getAnalysisStatus());
+    }
+
+    @Test
+    void should_detach_report_and_keep_its_row() {
+        DocumentAnalysisReport report = DocumentAnalysisReport.builder().dataDocumentId(1L).build();
+        Document document = Document.builder().id(1L).documentAnalysisReport(report).build();
+        report.setDocument(document);
+
+        documentAnalysisService.detachReport(document);
+
+        Assertions.assertNull(document.getDocumentAnalysisReport());
+        Assertions.assertNull(report.getDocument());
+        Assertions.assertEquals(1L, report.getDataDocumentId());
+        verify(documentAnalysisReportRepository).saveAndFlush(report);
+    }
+
+    @Test
+    void should_do_nothing_when_there_is_no_report_to_detach() {
+        documentAnalysisService.detachReport(new Document());
+
+        verify(documentAnalysisReportRepository, never()).saveAndFlush(any());
     }
 }

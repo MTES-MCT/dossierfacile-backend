@@ -2,20 +2,58 @@ package fr.dossierfacile.document.analysis.rule.validator.french_identity_card;
 
 import fr.dossierfacile.common.entity.Document;
 import fr.dossierfacile.common.entity.DocumentAnalysisRule;
+import fr.dossierfacile.common.entity.DocumentIAFileAnalysis;
 import fr.dossierfacile.common.entity.DocumentRule;
+import fr.dossierfacile.common.entity.rule.ExpirationRuleData;
 import fr.dossierfacile.document.analysis.rule.validator.RuleValidatorOutput;
-import fr.dossierfacile.document.analysis.rule.validator.document_ia.BaseDocumentIAValidator;
 import fr.dossierfacile.document.analysis.rule.validator.document_ia.mapper.DocumentIAMergerMapper;
 import fr.dossierfacile.document.analysis.rule.validator.french_identity_card.document_ia_model.DocumentExpiration;
-import lombok.extern.slf4j.Slf4j;
 
+import java.time.Clock;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
-@Slf4j
-public class FrenchIdentityCardExpirationRule extends BaseDocumentIAValidator {
+/*
+ * Rule R_FRENCH_IDENTITY_CARD_EXPIRATION:
+ *
+ * The card is valid up to and including its expiration date.
+ *
+ * Five-year extension (décret n° 2013-1188 du 18 décembre 2013, art. 10): a French card delivered to
+ * an adult between 2 January 2004 and 31 December 2013 stays valid five years after the printed date.
+ * Cards delivered to minors and cards in the new format (since 2021) are not extended.
+ *
+ * Decisions:
+ * - PASSED / FAILED: the rule data contains the date used, extension included.
+ * - INCONCLUSIVE: the expiration date is missing, the files show several cards with different dates, or
+ *   the printed date is past and the extension cannot be checked (delivery date or birth date missing,
+ *   card number in another format).
+ */
+public class FrenchIdentityCardExpirationRule extends BaseFrenchIdentityCardValidator {
+
+    private static final ZoneId PARIS = ZoneId.of("Europe/Paris");
+    private static final LocalDate EXTENSION_FIRST_DELIVERY_DATE = LocalDate.of(2004, 1, 2);
+    private static final LocalDate EXTENSION_LAST_DELIVERY_DATE = LocalDate.of(2013, 12, 31);
+    private static final int EXTENSION_YEARS = 5;
+    private static final int ADULT_AGE = 18;
+
+    // 12 digits. Letters are accepted because OCR may read "O" for "0".
+    private static final Pattern OLD_FRENCH_CARD_NUMBER = Pattern.compile("[0-9A-Za-z]{12}");
+    private static final Pattern WHITESPACE = Pattern.compile("[\\s\\u00A0]+");
+
+    private final Clock clock;
+
+    public FrenchIdentityCardExpirationRule() {
+        this(Clock.system(PARIS));
+    }
+
+    public FrenchIdentityCardExpirationRule(Clock clock) {
+        this.clock = clock;
+    }
 
     @Override
     protected boolean isBlocking() {
@@ -34,105 +72,91 @@ public class FrenchIdentityCardExpirationRule extends BaseDocumentIAValidator {
 
     @Override
     public RuleValidatorOutput validate(Document document) {
-        var documentIAAnalyses = this.getSuccessfulDocumentIAAnalyses(document);
+        LocalDate today = LocalDate.now(clock);
+        var analyses = getIdentityCardAnalyses(document);
 
-        if (documentIAAnalyses.isEmpty()) {
-            return new RuleValidatorOutput(false, isBlocking(), DocumentAnalysisRule.documentInconclusiveRuleFrom(getRule()),
-                    RuleValidatorOutput.RuleLevel.INCONCLUSIVE);
+        if (hasSeveralCards(analyses)) {
+            return inconclusiveOutput();
         }
 
-        var isCardValid = Optional.of(false);
-
-        var extractedDates = new DocumentIAMergerMapper().map(documentIAAnalyses, DocumentExpiration.class);
-
-        if (extractedDates.isPresent()) {
-            isCardValid = isIdentityCardValid(extractedDates.get());
-        } else {
-            return new RuleValidatorOutput(false, isBlocking(), DocumentAnalysisRule.documentInconclusiveRuleFrom(getRule()),
-                    RuleValidatorOutput.RuleLevel.INCONCLUSIVE);
-        }
-
-        if (isCardValid.isEmpty()) {
-            return new RuleValidatorOutput(false, isBlocking(), DocumentAnalysisRule.documentInconclusiveRuleFrom(getRule()),
-                    RuleValidatorOutput.RuleLevel.INCONCLUSIVE);
-        }
-
-        boolean cardValid = isCardValid.orElse(false);
-
-        if (cardValid) {
-            return new RuleValidatorOutput(
-                    true,
-                    isBlocking(),
-                    DocumentAnalysisRule.documentPassedRuleFrom(getRule()),
-                    RuleValidatorOutput.RuleLevel.PASSED
-            );
-        } else {
-            return new RuleValidatorOutput(
-                    false,
-                    isBlocking(),
-                    DocumentAnalysisRule.documentFailedRuleFrom(getRule()),
-                    RuleValidatorOutput.RuleLevel.FAILED
-            );
-        }
+        return new DocumentIAMergerMapper().map(analyses, DocumentExpiration.class)
+                .flatMap(card -> resolveExpirationDate(card, today))
+                .map(expirationDate -> conclusiveOutput(expirationDate, today))
+                .orElseGet(this::inconclusiveOutput);
     }
 
-    // We return Optional<Boolean> to be able to return empty when we don't have enough data to decide
-    private Optional<Boolean> isIdentityCardValid(DocumentExpiration dates) {
-        if (dates.expirationDate == null) {
+    // The front and the back of one card do not show two values for the same date.
+    private boolean hasSeveralCards(List<DocumentIAFileAnalysis> analyses) {
+        var cards = analyses.stream()
+                .map(analysis -> new DocumentIAMergerMapper().map(List.of(analysis), DocumentExpiration.class))
+                .flatMap(Optional::stream)
+                .toList();
+        return hasDifferentValues(cards, card -> card.expirationDate) || hasDifferentValues(cards, card -> card.deliveryDate);
+    }
+
+    private boolean hasDifferentValues(List<DocumentExpiration> cards, Function<DocumentExpiration, LocalDate> date) {
+        return cards.stream().map(date).filter(Objects::nonNull).distinct().count() > 1;
+    }
+
+    /**
+     * Returns the date until which the card is valid, or empty when the extracted data is not enough to know it.
+     */
+    private Optional<LocalDate> resolveExpirationDate(DocumentExpiration card, LocalDate today) {
+        LocalDate printedDate = card.expirationDate;
+        if (printedDate == null) {
             return Optional.empty();
         }
 
-        // The card is valid
-        if (dates.expirationDate.isAfter(LocalDate.now())) {
-            return Optional.of(true);
+        if (!printedDate.isBefore(today)) {
+            return Optional.of(printedDate);
         }
 
-        if (dates.cardNumber == null) {
-            // We don't have the card number but we decided the card is expired !
-            return Optional.of(false);
+        if (card.deliveryDate == null) {
+            return Optional.empty();
         }
 
-        // Old card we need complex algorithm
-        // Old card has 12 numeric characters without letters
-        // New card has alphanumeric characters with at least one letter
-        boolean isNewCard = Pattern.compile("[A-Z]").matcher(dates.cardNumber).find();
-
-        if (isNewCard) {
-            // New card and expired
-            // The card is expired
-            return Optional.of(false);
+        if (!isDeliveredInExtensionPeriod(card.deliveryDate)) {
+            return Optional.of(printedDate);
         }
 
-        // Old card : we need the complex algorithm
-        // We have all the information to decide !
-        if (dates.birthDate != null && dates.deliveryDate != null) {
-            boolean valid = isIdentityCardValidComplexAlgorithm(
-                    dates.deliveryDate,
-                    dates.expirationDate,
-                    dates.birthDate
-            );
-            return Optional.of(valid);
+        if (card.birthDate == null) {
+            return Optional.empty();
         }
 
-        // Not enough data to decide
-        return Optional.empty();
+        boolean adultAtDelivery = !card.birthDate.plusYears(ADULT_AGE).isAfter(card.deliveryDate);
+        if (!adultAtDelivery) {
+            return Optional.of(printedDate);
+        }
+
+        return hasOtherCardNumberFormat(card) ? Optional.empty() : Optional.of(printedDate.plusYears(EXTENSION_YEARS));
     }
 
-    // Only called when identity card is an old one and the extraction returned all dates
-    private boolean isIdentityCardValidComplexAlgorithm(LocalDate deliveryDate, LocalDate expirationDate, LocalDate birthDate) {
-        var today = LocalDate.now();
+    private boolean isDeliveredInExtensionPeriod(LocalDate deliveryDate) {
+        return !deliveryDate.isBefore(EXTENSION_FIRST_DELIVERY_DATE) && !deliveryDate.isAfter(EXTENSION_LAST_DELIVERY_DATE);
+    }
 
-        long ageAtDelivery = ChronoUnit.YEARS.between(birthDate, deliveryDate);
-        LocalDate realExpirationDate = expirationDate;
-
-        // Règle : Si majeur (>= 18 ans) au moment de la délivrance, on ajoute 5 ans
-        if (ageAtDelivery >= 18) {
-            realExpirationDate = expirationDate.plusYears(5);
+    // Another format means either a foreign card, which is not extended, or a misread French number.
+    private boolean hasOtherCardNumberFormat(DocumentExpiration card) {
+        if (card.cardNumber == null || card.cardNumber.isBlank()) {
+            return false;
         }
+        String number = WHITESPACE.matcher(card.cardNumber).replaceAll("");
+        return !OLD_FRENCH_CARD_NUMBER.matcher(number).matches();
+    }
 
-        // Étape 4 : Vérification finale
-        // La carte est valide si la date du jour n'est PAS après la date d'expiration réelle
-        return !today.isAfter(realExpirationDate);
+    private RuleValidatorOutput conclusiveOutput(LocalDate expirationDate, LocalDate today) {
+        var ruleData = new ExpirationRuleData(expirationDate);
+        if (expirationDate.isBefore(today)) {
+            return new RuleValidatorOutput(false, isBlocking(), DocumentAnalysisRule.documentFailedRuleFromWithData(getRule(), ruleData),
+                    RuleValidatorOutput.RuleLevel.FAILED);
+        }
+        return new RuleValidatorOutput(true, isBlocking(), DocumentAnalysisRule.documentPassedRuleFromWithData(getRule(), ruleData),
+                RuleValidatorOutput.RuleLevel.PASSED);
+    }
+
+    private RuleValidatorOutput inconclusiveOutput() {
+        return new RuleValidatorOutput(false, isBlocking(), DocumentAnalysisRule.documentInconclusiveRuleFrom(getRule()),
+                RuleValidatorOutput.RuleLevel.INCONCLUSIVE);
     }
 
     @Override

@@ -8,6 +8,8 @@ import fr.dossierfacile.common.model.document_ia.BarcodeModel;
 import fr.dossierfacile.common.model.document_ia.ExtractionModel;
 import fr.dossierfacile.common.model.document_ia.GenericProperty;
 import fr.dossierfacile.common.model.document_ia.ResultModel;
+import fr.dossierfacile.document.analysis.rule.validator.passport.document_ia_model.PassportExpiration;
+import fr.dossierfacile.document.analysis.rule.validator.passport.document_ia_model.PassportIdentity;
 import fr.dossierfacile.document.analysis.rule.validator.document_ia_model.*;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -259,6 +261,35 @@ class DocumentIAResultSanitizerTest {
                     });
             assertThat(output.getBarcodes().get(0).getTypedData()).isNull();
             assertThat(output.getBarcodes().get(1).getTypedData()).isEmpty();
+        }
+
+        // An identity card uploaded as a passport: the passport models declare no 2D-Doc field
+        @Test
+        void should_remove_the_whole_barcode_content_when_the_model_has_no_2ddoc_field() {
+            DocumentIAResultSanitizer sanitizer = newSanitizer(List.of(PassportIdentity.class, PassportExpiration.class));
+            Document passport = identityDocument();
+            passport.setDocumentSubCategory(DocumentSubCategory.FRENCH_PASSPORT);
+
+            ResultModel input = ResultModel.builder()
+                    .barcodes(List.of(
+                            BarcodeModel.builder()
+                                    .docType("06")
+                                    .rawData(buildSampleRawData("REF", "MAELYS MARTIN"))
+                                    .typedData(List.of(
+                                            GenericProperty.builder().name("nom_patronymique").type(GenericProperty.TYPE_STRING).value("MARTIN").build(),
+                                            GenericProperty.builder().name("lieu_naissance").type(GenericProperty.TYPE_STRING).value("PARIS").build()
+                                    ))
+                                    .build()
+                    ))
+                    .build();
+
+            ResultModel output = sanitizer.sanitize(input, passport);
+
+            assertThat(output.getBarcodes()).singleElement().satisfies(barcode -> {
+                assertThat(barcode.getDocType()).isEqualTo("06");
+                assertThat(barcode.getRawData()).isNull();
+                assertThat(barcode.getTypedData()).isEmpty();
+            });
         }
 
         private Map<String, Object> buildSampleRawData(String referenceAvis, String holder) {

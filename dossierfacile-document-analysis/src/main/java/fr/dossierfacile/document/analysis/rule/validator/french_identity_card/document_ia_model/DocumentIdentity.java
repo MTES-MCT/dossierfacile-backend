@@ -6,6 +6,7 @@ import fr.dossierfacile.common.utils.IDocumentIdentity;
 import fr.dossierfacile.document.analysis.rule.validator.document_ia.mapper.DocumentIAField;
 import fr.dossierfacile.document.analysis.rule.validator.document_ia.mapper.DocumentIAModel;
 import fr.dossierfacile.document.analysis.rule.validator.document_ia.mapper.PropertyTransformer;
+import fr.dossierfacile.document.analysis.util.NameUtil;
 import lombok.Setter;
 
 import java.util.List;
@@ -65,6 +66,14 @@ public class DocumentIdentity implements IDocumentIdentity {
             return List.of(firstName);
         }
         return firstNames;
+    }
+
+    /**
+     * Only the 2D-Doc of an identity card lists all the first names. Document IA reads a single one on the
+     * image, stored in {@link #firstName}.
+     */
+    public boolean hasAllFirstNames() {
+        return firstNames != null && firstNames.stream().anyMatch(NameUtil::hasLetter);
     }
 
     public String getFirstNamesAsString() {

@@ -34,6 +34,8 @@ public class DocumentAnalysisServiceImpl {
             boolean hasFailed = !report.getFailedRules().isEmpty();
             boolean hasInconclusive = !report.getInconclusiveRules().isEmpty();
             boolean hasPassed = !report.getPassedRules().isEmpty();
+            // process() sets this status only when a rule throws, and the next rules did not run
+            boolean hasRuleException = report.getAnalysisStatus() == DocumentAnalysisStatus.UNDEFINED;
 
             // Empty set -> undefined
             if (!hasFailed && !hasInconclusive && !hasPassed) {
@@ -41,8 +43,8 @@ public class DocumentAnalysisServiceImpl {
                 // Any failed -> denied
             } else if (hasFailed) {
                 report.setAnalysisStatus(DocumentAnalysisStatus.DENIED);
-                // No failed, but some inconclusive -> undefined
-            } else if (hasInconclusive) {
+                // No failed, but some inconclusive or not executed -> undefined
+            } else if (hasInconclusive || hasRuleException) {
                 report.setAnalysisStatus(DocumentAnalysisStatus.UNDEFINED);
                 // Only passed -> checked
             } else {
@@ -55,6 +57,20 @@ public class DocumentAnalysisServiceImpl {
         } else {
             log.warn("No validator found for document subcategory: {}", document.getDocumentSubCategory());
         }
+    }
+
+    /**
+     * Removes the report from the document but keeps the row, as when a document is deleted.
+     */
+    public void detachReport(Document document) {
+        var report = document.getDocumentAnalysisReport();
+        if (report == null) {
+            return;
+        }
+        report.setDocument(null);
+        document.setDocumentAnalysisReport(null);
+        // Flushed now because document_id is unique and a new report may be inserted in the same transaction
+        documentAnalysisReportRepository.saveAndFlush(report);
     }
 
     private DocumentAnalysisReport getDocumentReport(Document document) {

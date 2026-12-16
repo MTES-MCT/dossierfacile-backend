@@ -1,8 +1,10 @@
 package fr.dossierfacile.document.analysis.rule.validator.french_identity_card;
 
 import fr.dossierfacile.common.entity.*;
+import fr.dossierfacile.common.entity.rule.NamesRuleData;
 import fr.dossierfacile.common.enums.DocumentIAFileAnalysisStatus;
 import fr.dossierfacile.common.model.document_ia.BarcodeModel;
+import fr.dossierfacile.common.model.document_ia.ClassificationModel;
 import fr.dossierfacile.common.model.document_ia.ExtractionModel;
 import fr.dossierfacile.common.model.document_ia.GenericProperty;
 import fr.dossierfacile.common.model.document_ia.ResultModel;
@@ -12,7 +14,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 import java.util.Objects;
@@ -51,6 +55,7 @@ class FrenchIdentityCardNameMatchTest {
                 .build();
 
         ResultModel result = ResultModel.builder()
+                .classification(ClassificationModel.builder().documentType("cni").build())
                 .extraction(extraction)
                 .barcodes(List.of())
                 .build();
@@ -103,6 +108,7 @@ class FrenchIdentityCardNameMatchTest {
                 .build();
 
         ResultModel result = ResultModel.builder()
+                .classification(ClassificationModel.builder().documentType("cni").build())
                 .barcodes(List.of(barcode))
                 .extraction(null)
                 .build();
@@ -347,8 +353,8 @@ class FrenchIdentityCardNameMatchTest {
         DocumentIAFileAnalysis analysis = iaAnalysisWith2DDoc(
                 "Dupont",
                 null,
-                "Jean",
-                null
+                null,
+                "Jean/Paul" // liste_prenoms
         );
 
         Document doc = documentWithIaAnalysesAndTenant(tenantFirstName, tenantLastName, null, analysis);
@@ -364,6 +370,51 @@ class FrenchIdentityCardNameMatchTest {
                 Arguments.of("Jean", "Martin", "Nom de famille différent"),
                 Arguments.of("Pierre", "Martin", "Prénom et nom différents")
         );
+    }
+
+    // Document IA returns only the first of the first names printed on the card
+    @Test
+    @DisplayName("INCONCLUSIVE quand le nom correspond mais pas le seul prénom lu sur la carte")
+    void inconclusive_when_the_only_first_name_read_is_different() {
+        Document doc = documentWithIaAnalysesAndTenant("Robin", "Dupont", null, iaAnalysisWithExtraction("Dupont", "Jean"));
+        RuleValidatorOutput out = validate(doc);
+
+        Assertions.assertThat(out.isValid()).isFalse();
+        Assertions.assertThat(out.ruleLevel()).isEqualTo(RuleValidatorOutput.RuleLevel.INCONCLUSIVE);
+        Assertions.assertThat(out.rule().getRuleData()).isEqualTo(new NamesRuleData(
+                new NamesRuleData.Name("Robin", "Dupont", null), List.of(new NamesRuleData.Name("Jean", "Dupont", null))));
+    }
+
+    @Test
+    @DisplayName("FAILED quand le nom lu sur la carte est différent, même avec un seul prénom lu")
+    void failed_when_the_last_name_read_is_different() {
+        DocumentIAFileAnalysis analysis = iaAnalysisWithExtraction("Dupont", "Jean");
+
+        Assertions.assertThat(validate(documentWithIaAnalysesAndTenant("Jean", "Martin", null, analysis)).ruleLevel())
+                .isEqualTo(RuleValidatorOutput.RuleLevel.FAILED);
+        Assertions.assertThat(validate(documentWithIaAnalysesAndTenant("Robin", "Martin", null, analysis)).ruleLevel())
+                .isEqualTo(RuleValidatorOutput.RuleLevel.FAILED);
+    }
+
+    @Test
+    @DisplayName("FAILED quand le nom est différent et que le nom d'usage saisi est vide")
+    void failed_when_the_last_name_is_different_and_the_preferred_name_is_empty() {
+        DocumentIAFileAnalysis analysis = iaAnalysisWith2DDoc("Dupont", "Bernard", null, "Marie");
+
+        RuleValidatorOutput out = validate(documentWithIaAnalysesAndTenant("Marie", "Martin", "", analysis));
+
+        Assertions.assertThat(out.ruleLevel()).isEqualTo(RuleValidatorOutput.RuleLevel.FAILED);
+    }
+
+    @ParameterizedTest(name = "[{0}] [{1}]")
+    @CsvSource({"Jean, ''", "Jean, -", "'', Dupont", "-, Dupont"})
+    @DisplayName("INCONCLUSIVE quand le nom attendu est vide ou sans aucune lettre")
+    void inconclusive_when_the_expected_name_cannot_be_compared(String firstName, String lastName) {
+        DocumentIAFileAnalysis analysis = iaAnalysisWith2DDoc("Dupont", null, null, "Jean/Paul");
+
+        RuleValidatorOutput out = validate(documentWithIaAnalysesAndTenant(firstName, lastName, null, analysis));
+
+        Assertions.assertThat(out.ruleLevel()).isEqualTo(RuleValidatorOutput.RuleLevel.INCONCLUSIVE);
     }
 
     @Test
@@ -494,5 +545,31 @@ class FrenchIdentityCardNameMatchTest {
 
         Assertions.assertThat(out.isValid()).isTrue();
         Assertions.assertThat(out.ruleLevel()).isEqualTo(RuleValidatorOutput.RuleLevel.PASSED);
+    }
+
+    @ParameterizedTest(name = "classified as {0}")
+    @ValueSource(strings = {"passeport", "autre"})
+    @DisplayName("Ignore le nom lu sur un fichier qui n'est pas une carte d'identité")
+    void ignore_name_read_on_other_document_types(String documentType) {
+        DocumentIAFileAnalysis card = iaAnalysisWithExtraction("Dupont", "Jean");
+        DocumentIAFileAnalysis otherFile = iaAnalysisWithExtraction("Martin", "Sophie");
+        otherFile.getResult().getClassification().setDocumentType(documentType);
+
+        // The merger keeps the last file first, so the other file would win if it was not filtered out
+        Document doc = documentWithIaAnalysesAndTenant("Jean", "Dupont", null, card, otherFile);
+        RuleValidatorOutput out = validate(doc);
+
+        Assertions.assertThat(out.ruleLevel()).isEqualTo(RuleValidatorOutput.RuleLevel.PASSED);
+    }
+
+    @Test
+    @DisplayName("INCONCLUSIVE quand le fichier n'a pas de classification")
+    void inconclusive_when_file_is_not_classified() {
+        DocumentIAFileAnalysis analysis = iaAnalysisWithExtraction("Dupont", "Jean");
+        analysis.getResult().setClassification(null);
+
+        RuleValidatorOutput out = validate(documentWithIaAnalysesAndTenant("Jean", "Dupont", null, analysis));
+
+        Assertions.assertThat(out.ruleLevel()).isEqualTo(RuleValidatorOutput.RuleLevel.INCONCLUSIVE);
     }
 }

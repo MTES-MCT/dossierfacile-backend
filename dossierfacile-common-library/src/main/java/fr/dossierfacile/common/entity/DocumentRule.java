@@ -217,6 +217,18 @@ public enum DocumentRule {
             "La carte d'identité est valide",
             "Impossible de vérifier la date de validité de la carte d'identité"
     ),
+    R_PASSPORT_NAME_MATCH(
+            DocumentRuleLevel.CRITICAL,
+            "Le nom et le prénom sur le passeport ne correspondent pas",
+            "Le nom et le prénom sur le passeport correspondent",
+            "Impossible de vérifier le nom et le prénom sur le passeport"
+    ),
+    R_PASSPORT_EXPIRATION(
+            DocumentRuleLevel.CRITICAL,
+            "Le passeport est expiré",
+            "Le passeport est valide",
+            "Impossible de vérifier la date de validité du passeport"
+    ),
     R_PAYSLIP_CONTINUITY(
             DocumentRuleLevel.CRITICAL,
             "Les bulletins de salaire ne sont pas continus",

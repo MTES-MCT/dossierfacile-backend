@@ -15,6 +15,7 @@ public class DocumentAnalysisServiceConfiguration {
     @Bean
     public Map<DocumentSubCategory, AbstractRulesValidationService> documentSubCategoryValidatorMap(
             CarteNationalIdentiteRulesValidationService carteNationalIdentiteRulesValidationService,
+            PassportRulesValidationService passportRulesValidationService,
             BulletinSalaireRulesValidationService bulletinSalaireRulesValidationService,
             AvisImpositionRulesValidationService avisImpositionRulesValidationService,
             VisaleCertificateRulesValidationService visaleCertificateRulesValidationService,
@@ -22,6 +23,7 @@ public class DocumentAnalysisServiceConfiguration {
     ) {
         EnumMap<DocumentSubCategory, AbstractRulesValidationService> validators = new EnumMap<>(DocumentSubCategory.class);
         validators.put(DocumentSubCategory.FRENCH_IDENTITY_CARD, carteNationalIdentiteRulesValidationService);
+        validators.put(DocumentSubCategory.FRENCH_PASSPORT, passportRulesValidationService);
         validators.put(DocumentSubCategory.SALARY, bulletinSalaireRulesValidationService);
         validators.put(DocumentSubCategory.MY_NAME, avisImpositionRulesValidationService);
         validators.put(DocumentSubCategory.VISALE, visaleCertificateRulesValidationService);

@@ -187,6 +187,24 @@ class NameUtilTest {
                         new DocumentIdentity(List.of("Romaric"), "HALDENWANG", "TEST"),
                         true,
                         "Match Romaric 4"
+                ),
+                Arguments.of(
+                        new DocumentIdentity(List.of("Marie"), "Martin", ""),
+                        new DocumentIdentity(List.of("Marie"), "Dupont", "Bernard"),
+                        false,
+                        "Pas de match - Nom d'usage vide côté DossierFacile"
+                ),
+                Arguments.of(
+                        new DocumentIdentity(List.of("Marie"), "Martin", "Bernard"),
+                        new DocumentIdentity(List.of("Marie"), "Dupont", " "),
+                        false,
+                        "Pas de match - Nom d'usage vide sur le document"
+                ),
+                Arguments.of(
+                        new DocumentIdentity(List.of("Marie"), "Martin", ""),
+                        new DocumentIdentity(List.of("Marie"), "Martin", "Bernard"),
+                        true,
+                        "Match - Nom d'usage vide mais même nom de famille"
                 )
         );
     }

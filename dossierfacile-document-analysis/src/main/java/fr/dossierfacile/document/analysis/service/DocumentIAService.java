@@ -13,6 +13,11 @@ public interface DocumentIAService {
 
     void analyseDocument(Document document);
 
+    /**
+     * Removes the analysis report of a document it no longer describes, for example after a change of document type.
+     */
+    void detachAnalysisReport(Document document);
+
     void checkAnalysisStatus(DocumentIAFileAnalysis documentIAFileAnalysis);
 
     /**

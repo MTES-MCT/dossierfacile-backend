@@ -97,7 +97,7 @@ public class DocumentIAResultSanitizer {
         boolean hasExtractionProperties = resultModel.getExtraction() != null
                 && resultModel.getExtraction().getProperties() != null;
         boolean hasWorkToDo = (hasExtractionProperties && !allowedSchema.extractionSchema().isEmpty())
-                || (resultModel.getBarcodes() != null && !allowedSchema.twoDDocNames().isEmpty());
+                || resultModel.getBarcodes() != null;
         if (!hasWorkToDo) {
             return resultModel;
         }
@@ -362,10 +362,10 @@ public class DocumentIAResultSanitizer {
         return normalized;
     }
 
-    // Nettoie les donnees barcode: suppression de rawData.fields et filtrage strict
-    // des typedData selon les champs 2D doc autorises.
+    // Removes the raw data of the barcodes and keeps only the 2D-Doc fields declared in a model.
+    // When no model declares one, no field is kept.
     private void sanitizeBarcodes(ResultModel resultModel, Set<String> allowedTwoDDocNames) {
-        if (allowedTwoDDocNames.isEmpty() || resultModel.getBarcodes() == null) {
+        if (resultModel.getBarcodes() == null) {
             return;
         }
         for (var barcode : resultModel.getBarcodes()) {

@@ -1,18 +1,22 @@
 package fr.dossierfacile.document.analysis;
 
 import fr.dossierfacile.common.entity.Document;
+import fr.dossierfacile.common.entity.Guarantor;
+import fr.dossierfacile.common.entity.Tenant;
 import fr.dossierfacile.common.enums.DocumentSubCategory;
+import fr.dossierfacile.common.enums.TypeGuarantor;
 import fr.dossierfacile.common.service.interfaces.FeatureFlagService;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -56,5 +60,47 @@ class DocumentIAConfigTest {
         DocumentIAConfig.WorkflowConfig workflowConfig = documentIAConfig.getWorkflowConfig(document);
 
         assertThat(workflowConfig.getWorkflowId()).isEqualTo("document-barcode-extraction-v2");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "FRENCH_IDENTITY_CARD, true",
+            "FRENCH_IDENTITY_CARD, false",
+            "FRENCH_PASSPORT, true",
+            "FRENCH_PASSPORT, false"
+    })
+    void should_follow_identity_feature_flag(DocumentSubCategory subCategory, boolean enabled) {
+        Document tenantDocument = Document.builder().documentSubCategory(subCategory).tenant(new Tenant()).build();
+        Document guarantorDocument = guarantorDocument(subCategory, TypeGuarantor.NATURAL_PERSON);
+        when(featureFlagService.isFeatureEnabledForUser(TENANT_ID, "document-ia-identity-analysis")).thenReturn(enabled);
+
+        assertThat(documentIAConfig.hasToSendFileForAnalysis(tenantDocument, TENANT_ID)).isEqualTo(enabled);
+        assertThat(documentIAConfig.hasToSendFileForAnalysis(guarantorDocument, TENANT_ID)).isEqualTo(enabled);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DocumentSubCategory.class, names = {"FRENCH_IDENTITY_CARD", "FRENCH_PASSPORT"})
+    void should_not_send_identity_document_of_legal_person_representative(DocumentSubCategory subCategory) {
+        Document document = guarantorDocument(subCategory, TypeGuarantor.LEGAL_PERSON);
+
+        assertThat(documentIAConfig.hasToSendFileForAnalysis(document, TENANT_ID)).isFalse();
+        // Checking the flag would assign the user to the rollout
+        verifyNoInteractions(featureFlagService);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DocumentSubCategory.class, names = {"FRENCH_RESIDENCE_PERMIT", "DRIVERS_LICENSE"})
+    void should_not_send_other_identity_documents(DocumentSubCategory subCategory) {
+        Document document = Document.builder().documentSubCategory(subCategory).build();
+
+        assertThat(documentIAConfig.hasToSendFileForAnalysis(document, TENANT_ID)).isFalse();
+        verifyNoInteractions(featureFlagService);
+    }
+
+    private static Document guarantorDocument(DocumentSubCategory subCategory, TypeGuarantor typeGuarantor) {
+        return Document.builder()
+                .documentSubCategory(subCategory)
+                .guarantor(Guarantor.builder().typeGuarantor(typeGuarantor).build())
+                .build();
     }
 }

@@ -3,6 +3,7 @@ package fr.dossierfacile.document.analysis;
 import fr.dossierfacile.common.entity.Document;
 import fr.dossierfacile.common.enums.DocumentCategoryStep;
 import fr.dossierfacile.common.enums.DocumentSubCategory;
+import fr.dossierfacile.common.enums.TypeGuarantor;
 import fr.dossierfacile.common.service.interfaces.FeatureFlagService;
 import fr.dossierfacile.document.analysis.external.documentia.WorkflowV2StepParamOverride;
 import fr.dossierfacile.document.analysis.rule.ProfessionalRulesValidationService;
@@ -30,6 +31,7 @@ public class DocumentIAConfig {
     private static final String FEATURE_FLAG_RESIDENCY_ANALYSIS_KEY = "document-ia-residency-classification";
     private static final String FEATURE_FLAG_PROPERTY_TAX_ANALYSIS_KEY = "document-ia-property-tax-analysis";
     private static final String FEATURE_FLAG_PROFESSIONAL_ANALYSIS_KEY = "document-ia-professional-analysis";
+    private static final String FEATURE_FLAG_IDENTITY_ANALYSIS_KEY = "document-ia-identity-analysis";
 
     @Data
     public static class WorkflowConfig {
@@ -73,7 +75,18 @@ public class DocumentIAConfig {
             return featureFlagService.isFeatureEnabledForUser(tenantId, FEATURE_FLAG_PROFESSIONAL_ANALYSIS_KEY);
         }
 
+        if (List.of(DocumentSubCategory.FRENCH_IDENTITY_CARD, DocumentSubCategory.FRENCH_PASSPORT).contains(document.getDocumentSubCategory())) {
+            return !belongsToLegalPersonGuarantor(document) &&
+                    featureFlagService.isFeatureEnabledForUser(tenantId, FEATURE_FLAG_IDENTITY_ANALYSIS_KEY);
+        }
+
         return false;
+    }
+
+    // The representative's full name is typed in a single field and stored as the first name,
+    // so the name rule would compare it with the wrong part of the document.
+    private boolean belongsToLegalPersonGuarantor(Document document) {
+        return document.getGuarantor() != null && document.getGuarantor().getTypeGuarantor() == TypeGuarantor.LEGAL_PERSON;
     }
 
     public WorkflowConfig getWorkflowConfig(Document document) {
