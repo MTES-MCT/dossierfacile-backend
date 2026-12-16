@@ -17,9 +17,10 @@ import java.util.Map;
 
 /**
  * Prepares the HTML engine for a template of {@code templates/dossier-pdf/}, with the fonts and the stylesheet. The
- * draft and the final PDF share this setup, so the engine lays out both of them in the same way.
+ * draft and the final PDF share this setup, so the engine lays out both of them in the same way. The student status
+ * statement uses it too, with its own template in the same folder.
  */
-class DossierHtmlEngine {
+public class DossierHtmlEngine {
 
     private static final String FONT_FAMILY = "Marianne";
     private static final String EMOJI_FONT_FAMILY = "Noto Emoji";
@@ -30,7 +31,7 @@ class DossierHtmlEngine {
 
     private final TemplateEngine templateEngine = createTemplateEngine();
 
-    PdfRendererBuilder prepare(String template, Map<String, Object> variables, DossierPdfResources resources, OutputStream output) {
+    public PdfRendererBuilder prepare(String template, Map<String, Object> variables, DossierPdfResources resources, OutputStream output) {
         String html = DossierPdfFormat.validXml(templateEngine.process(template, new Context(Locale.FRENCH, variables)));
         PdfRendererBuilder builder = new PdfRendererBuilder();
         builder.usePdfUaAccessibility(true);

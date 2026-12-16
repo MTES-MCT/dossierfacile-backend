@@ -1,0 +1,345 @@
+/*
+ * Lays out the "Relevé de statut étudiant" (das-student-statement.html) after the Figma mock-up, whose pixels are
+ * converted at 0.75 pt. Same engine and brand block as the dossier PDF. Every page ends with the source of the data and
+ * the page number, and the pages after the first start with a reminder of the holder.
+ */
+
+@page {
+    size: 595pt 842pt;
+    margin: 76pt 42pt 82pt 42pt;
+    font-family: Marianne, "Noto Emoji", sans-serif;
+
+    @top-center {
+        content: element(header);
+        vertical-align: top;
+    }
+
+    @bottom-center {
+        content: element(footer);
+        vertical-align: top;
+    }
+}
+
+@page :first {
+    margin-top: 36pt;
+
+    @top-center {
+        content: none;
+    }
+}
+
+* {
+    font-family: Marianne, "Noto Emoji", sans-serif;
+}
+
+body {
+    margin: 0;
+    color: #161616;
+    font-size: 9.75pt;
+    line-height: 15pt;
+}
+
+h1, h2, p, ul, li {
+    margin: 0;
+    padding: 0;
+    font-size: inherit;
+    font-weight: normal;
+}
+
+ul {
+    list-style: none;
+}
+
+a {
+    color: #000091;
+    text-decoration: none;
+}
+
+strong {
+    font-weight: bold;
+}
+
+/* Rows laid out as tables with divs, as the brand block of the dossier PDF, so the tagged PDF holds no data table. */
+.layout-row {
+    display: table;
+    border-collapse: collapse;
+}
+
+.cell {
+    display: table-cell;
+    padding: 0;
+    text-align: left;
+    vertical-align: top;
+}
+
+.running-header {
+    position: running(header);
+}
+
+.running-footer {
+    position: running(footer);
+}
+
+/* Header and footer rows, in the page margins. */
+
+.margin-row {
+    width: 100%;
+    font-size: 8.25pt;
+    line-height: 12pt;
+    color: #666666;
+}
+
+.running-header .margin-row {
+    margin-top: 36pt;
+    border-bottom: 0.75pt solid #dddddd;
+}
+
+.running-header .margin-row .cell {
+    padding-bottom: 9pt;
+}
+
+.footer-source {
+    padding-top: 12pt;
+    padding-bottom: 9pt;
+    font-size: 8.25pt;
+    line-height: 12pt;
+    color: #666666;
+}
+
+.running-footer .margin-row {
+    border-top: 0.75pt solid #dddddd;
+}
+
+.running-footer .margin-row .cell {
+    padding-top: 9pt;
+}
+
+.right {
+    text-align: right;
+}
+
+.page-number::after {
+    content: counter(page) " / " counter(pages);
+}
+
+/* Brand block, as in dossier.css. */
+
+.brand {
+    display: table;
+}
+
+.brand-mark, .brand-service {
+    display: table-cell;
+    vertical-align: middle;
+}
+
+.brand-mark img {
+    display: block;
+}
+
+.marianne {
+    width: 33pt;
+    height: 12pt;
+}
+
+.devise {
+    width: 32pt;
+    height: 22pt;
+}
+
+.brand-republique span {
+    display: block;
+}
+
+.brand-republique {
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.06pt;
+}
+
+.brand-name {
+    color: #161616;
+}
+
+.brand-tagline {
+    color: #3a3a3a;
+}
+
+.brand-statement .brand-mark {
+    padding-right: 6pt;
+}
+
+.brand-statement .marianne {
+    width: 22pt;
+    height: 8pt;
+}
+
+.brand-statement .devise {
+    width: 18pt;
+    height: 12pt;
+}
+
+.brand-statement .brand-republique {
+    margin: 2pt 0;
+    font-size: 6.5pt;
+    line-height: 7pt;
+}
+
+.brand-statement .brand-service {
+    padding-left: 12pt;
+}
+
+.brand-statement .brand-name {
+    font-size: 12pt;
+    line-height: 15pt;
+}
+
+.brand-statement .brand-tagline {
+    font-size: 7.5pt;
+    line-height: 10pt;
+}
+
+/* Top of the first page: brand, retrieval date, title, holder and note. */
+
+.top {
+    width: 100%;
+}
+
+.retrieved {
+    text-align: right;
+    vertical-align: top;
+    font-size: 9pt;
+    line-height: 13.5pt;
+}
+
+.retrieved-date {
+    font-weight: bold;
+}
+
+.retrieved-time {
+    color: #666666;
+}
+
+h1 {
+    margin-top: 18pt;
+    font-size: 18pt;
+    line-height: 24pt;
+    font-weight: bold;
+}
+
+.holder {
+    margin-top: 1.5pt;
+}
+
+h1 + .holder {
+    margin-top: 9pt;
+}
+
+.note {
+    margin-top: 9pt;
+    font-size: 9pt;
+    line-height: 13.5pt;
+    color: #3a3a3a;
+}
+
+/* Band with the number of admissions and the months they cover. */
+
+.summary {
+    width: 100%;
+    margin-top: 18pt;
+    background-color: #f5f5fe;
+}
+
+.summary .cell {
+    padding: 9pt 12pt;
+    vertical-align: middle;
+}
+
+h2 {
+    font-weight: bold;
+}
+
+/* Figma columns: 124 px from "de" to "à", then 64 px to the right padding. */
+.summary .summary-bound {
+    padding-left: 0;
+    padding-right: 0;
+    white-space: nowrap;
+}
+
+.summary-start {
+    width: 93pt;
+}
+
+.summary .summary-end {
+    width: 48pt;
+    padding-right: 12pt;
+}
+
+.summary-label {
+    font-size: 8.25pt;
+    line-height: 15pt;
+    color: #666666;
+}
+
+/* One card per admission: the establishment on grey, the enrolment on white. */
+
+.admission {
+    margin-top: 18pt;
+    border: 0.75pt solid #dddddd;
+    page-break-inside: avoid;
+}
+
+.establishment {
+    padding: 9pt 12pt 9pt 12pt;
+    background-color: #f6f6f6;
+    border-bottom: 0.75pt solid #dddddd;
+}
+
+.establishment p, .enrolment p {
+    margin-top: 1.5pt;
+}
+
+.kicker {
+    font-size: 8.25pt;
+    font-weight: bold;
+    letter-spacing: 0.33pt;
+    text-transform: uppercase;
+    color: #000091;
+}
+
+.enrolment {
+    padding: 9pt 12pt 12pt 12pt;
+}
+
+.enrolment .enrolment-title {
+    margin-top: 12pt;
+}
+
+.badge {
+    display: inline-block;
+    margin-left: 6pt;
+    padding: 0 6pt;
+    border-radius: 3pt;
+    font-size: 9pt;
+    line-height: 18pt;
+    font-weight: bold;
+    letter-spacing: 0.18pt;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.badge-enrolled {
+    background-color: #b8fec9;
+    color: #18753c;
+}
+
+.badge-admitted {
+    background-color: #e8edff;
+    color: #0063cb;
+}
+
+.badge-unknown {
+    background-color: #eeeeee;
+    color: #666666;
+}
+

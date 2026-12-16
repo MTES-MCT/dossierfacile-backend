@@ -372,6 +372,22 @@ public enum AnalyticsTableMapping {
             )
     ),
 
+    // The encrypted MESR data stays out of the export. The counts and dates are enough for the metrics.
+    DAS_STUDENT_STATUS(
+            "das_student_status",
+            "das_student_status",
+            null,
+            List.of(
+                    "id",
+                    "document_id",
+                    "retrieved_at",
+                    "fc_scope",
+                    "recipient_siret",
+                    "admission_count",
+                    "created_at"
+            )
+    ),
+
     USER_OPERATOR(
             "user_operator",
             "user_account",

@@ -32,4 +32,6 @@ public class DocumentModel {
     private String name;
     private String token;
     private List<FileModel> files;
+    // MESR student status attached to a PROFESSIONAL / STUDENT document, tenant side only
+    private DasStudentStatusSummaryModel dasStudentStatus;
 }

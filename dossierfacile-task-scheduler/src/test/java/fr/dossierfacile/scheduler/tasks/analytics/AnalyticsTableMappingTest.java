@@ -11,9 +11,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AnalyticsTableMappingTest {
 
     @Test
-    @DisplayName("Devrait contenir exactement les 25 tables répliquées")
-    void should_contain_all_25_tables() {
-        assertThat(AnalyticsTableMapping.values()).hasSize(25);
+    @DisplayName("Devrait contenir exactement les 26 tables répliquées")
+    void should_contain_all_26_tables() {
+        assertThat(AnalyticsTableMapping.values()).hasSize(26);
 
         List<String> expectedDestTables = List.of(
                 "apartment_sharing",
@@ -40,6 +40,7 @@ class AnalyticsTableMappingTest {
                 "watermark_document",
                 "lottery_draw",
                 "lottery_ticket",
+                "das_student_status",
                 "user_operator"
         );
 
@@ -48,6 +49,14 @@ class AnalyticsTableMappingTest {
                 .toList();
 
         assertThat(actualDestTables).containsExactlyElementsOf(expectedDestTables);
+    }
+
+    @Test
+    @DisplayName("das_student_status : la colonne chiffrée data n'est jamais exportée")
+    void should_not_export_das_student_status_data() {
+        AnalyticsTableMapping dasStudentStatus = AnalyticsTableMapping.DAS_STUDENT_STATUS;
+        assertThat(dasStudentStatus.getColumns()).doesNotContain("data", "raw_response", "source_url");
+        assertThat(dasStudentStatus.getColumns()).contains("document_id", "retrieved_at", "admission_count");
     }
 
     @Test

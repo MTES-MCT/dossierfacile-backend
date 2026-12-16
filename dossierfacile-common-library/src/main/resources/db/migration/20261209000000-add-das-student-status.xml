@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                      http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.10.xsd">
+
+    <!-- "Statut étudiant à la source": the feature flag, disabled, and the das_student_status table.
+         One row per PROFESSIONAL / STUDENT document. "data" holds the encrypted identity and admissions,
+         "raw_response" the encrypted API answer as received. -->
+    <changeSet id="20261209000000" author="adeschamps">
+        <!-- Skipped when the flag already exists, so a flag set by hand keeps its settings -->
+        <sql>
+            INSERT INTO feature_flag (key, description, active, only_for_new_user, rollout_pct)
+            SELECT 'das-student-status',
+                   'Statut étudiant à la source : récupération du statut MESR via FranceConnect et API Particulier (dossier seul, locataire FranceConnecté)',
+                   false, false, 0
+            WHERE NOT EXISTS (SELECT 1 FROM feature_flag WHERE key = 'das-student-status');
+        </sql>
+
+        <createTable tableName="das_student_status">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" primaryKeyName="pk_das_student_status"/>
+            </column>
+            <column name="document_id" type="BIGINT">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uk_das_student_status_document"/>
+            </column>
+            <column name="retrieved_at" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="fc_scope" type="varchar(512)"/>
+            <column name="source_url" type="varchar(512)"/>
+            <column name="recipient_siret" type="varchar(14)"/>
+            <column name="admission_count" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="data" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="raw_response" type="TEXT"/>
+            <column name="created_at" type="TIMESTAMP" defaultValueDate="now()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addForeignKeyConstraint
+                baseTableName="das_student_status"
+                baseColumnNames="document_id"
+                constraintName="fk_das_student_status_document"
+                referencedTableName="document"
+                referencedColumnNames="id"
+                onDelete="CASCADE"/>
+
+        <rollback>
+            <dropTable tableName="das_student_status"/>
+            <!-- Assignments reference feature_flag(key) without cascade -->
+            <sql>
+                DELETE FROM user_feature_assignment WHERE feature_key = 'das-student-status';
+                DELETE FROM user_feature_assignment_history WHERE feature_key = 'das-student-status';
+                DELETE FROM feature_flag WHERE key = 'das-student-status';
+            </sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

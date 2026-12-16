@@ -83,7 +83,8 @@ class TenantServiceReprocessTenantTest {
                 completedDossierService,
                 null, // operatorReviewPolicy
                 null, // featureFlagService
-                null // lotteryTicketService
+                null, // lotteryTicketService
+                null // dasStudentStatusRepository
         );
     }
 

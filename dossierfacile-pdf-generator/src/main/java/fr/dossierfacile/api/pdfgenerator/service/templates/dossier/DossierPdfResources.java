@@ -22,7 +22,7 @@ import java.util.Map;
  * </ul>
  */
 @Slf4j
-class DossierPdfResources implements FSStreamFactory {
+public class DossierPdfResources implements FSStreamFactory {
 
     static final String STATIC_PROTOCOL = "res";
     static final String MEMORY_PROTOCOL = "mem";
@@ -31,7 +31,7 @@ class DossierPdfResources implements FSStreamFactory {
     private final Map<String, byte[]> memory = new HashMap<>();
 
     /** Keeps the bytes in memory and returns the URI that references them in the HTML. */
-    String add(String name, byte[] bytes) {
+    public String add(String name, byte[] bytes) {
         String uri = MEMORY_PROTOCOL + ":" + name;
         memory.put(uri, bytes);
         return uri;

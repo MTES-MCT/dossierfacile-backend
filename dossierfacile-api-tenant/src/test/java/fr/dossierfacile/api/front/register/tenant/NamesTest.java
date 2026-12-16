@@ -1,5 +1,6 @@
 package fr.dossierfacile.api.front.register.tenant;
 
+import fr.dossierfacile.api.front.das.studentstatus.DasStudentStatusRemoval;
 import fr.dossierfacile.api.front.mapper.TenantMapper;
 import fr.dossierfacile.api.front.register.form.tenant.NamesForm;
 import fr.dossierfacile.api.front.security.interfaces.ClientAuthenticationFacade;
@@ -57,6 +58,8 @@ class NamesTest {
     private DocumentIAService documentIAService;
     @MockitoBean
     private MailService mailService;
+    @MockitoBean
+    private DasStudentStatusRemoval dasStudentStatusRemoval;
 
     @Autowired
     private Names names;
@@ -352,5 +355,51 @@ class NamesTest {
 
         assertThat(tenant.getBeneficiaryEmail()).isNull();
         verify(mailService, never()).sendEmailToBeneficiary(any(), any(), any());
+    }
+
+    @Test
+    void should_remove_the_student_statement_before_listing_documents_when_switching_to_third_party() {
+        Tenant tenant = Tenant.builder()
+                .ownerType(TenantOwnerType.SELF)
+                .firstName("John")
+                .lastName("Doe")
+                .documents(new ArrayList<>())
+                .apartmentSharing(new ApartmentSharing())
+                .build();
+        NamesForm namesForm = new NamesForm();
+        namesForm.setOwnerType(TenantOwnerType.THIRD_PARTY);
+        namesForm.setFirstName("Marie");
+        namesForm.setLastName("Curie");
+
+        when(tenantStatusService.updateTenantStatus(any(Tenant.class))).thenReturn(tenant);
+        when(tenantRepository.save(any(Tenant.class))).thenReturn(tenant);
+
+        names.saveStep(tenant, namesForm);
+
+        var order = inOrder(dasStudentStatusRemoval, documentService);
+        order.verify(dasStudentStatusRemoval).removeIfPresent(tenant);
+        order.verify(documentService).resetValidatedOrInProgressDocumentsAccordingCategories(anyList(), anyList());
+    }
+
+    @Test
+    void should_keep_the_student_statement_when_the_tenant_fills_their_own_file() {
+        Tenant tenant = Tenant.builder()
+                .ownerType(TenantOwnerType.SELF)
+                .firstName("John")
+                .lastName("Doe")
+                .documents(new ArrayList<>())
+                .apartmentSharing(new ApartmentSharing())
+                .build();
+        NamesForm namesForm = new NamesForm();
+        namesForm.setOwnerType(TenantOwnerType.SELF);
+        namesForm.setFirstName("John");
+        namesForm.setLastName("Dupont");
+
+        when(tenantStatusService.updateTenantStatus(any(Tenant.class))).thenReturn(tenant);
+        when(tenantRepository.save(any(Tenant.class))).thenReturn(tenant);
+
+        names.saveStep(tenant, namesForm);
+
+        verify(dasStudentStatusRemoval, never()).removeIfPresent(any());
     }
 }

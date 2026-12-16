@@ -4,6 +4,7 @@ import fr.dossierfacile.common.entity.ApartmentSharing;
 import fr.dossierfacile.common.entity.BOUser;
 import fr.dossierfacile.common.entity.Tenant;
 import fr.dossierfacile.common.enums.TenantType;
+import fr.dossierfacile.common.repository.DasStudentStatusRepository;
 import fr.dossierfacile.common.service.interfaces.PartnerCallBackService;
 import fr.gouv.bo.dto.CustomMessage;
 import fr.gouv.bo.dto.MessageDTO;
@@ -70,6 +71,8 @@ class BOTenantControllerTest {
     private BOApplicationAccessService applicationAccessService;
     @Mock
     private BOTenantResolver tenantResolver;
+    @Mock
+    private DasStudentStatusRepository dasStudentStatusRepository;
 
     private BOTenantController controller;
 
@@ -85,7 +88,8 @@ class BOTenantControllerTest {
                 logService,
                 documentDeniedReasonsService,
                 applicationAccessService,
-                tenantResolver
+                tenantResolver,
+                dasStudentStatusRepository
         );
     }
 

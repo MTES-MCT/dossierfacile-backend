@@ -211,4 +211,5 @@
     <include file="db/migration/20260929000000-add-guarantor-email-index.xml"/>
     <include file="db/migration/20261005000000-add-document-ia-execution-id-index.xml"/>
     <include file="db/migration/20261028000000-seed-dev-partner-dfc-demo.xml"/>
+    <include file="db/migration/20261209000000-add-das-student-status.xml"/>
 </databaseChangeLog>

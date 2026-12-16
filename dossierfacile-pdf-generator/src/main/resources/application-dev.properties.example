@@ -52,3 +52,6 @@ spring.rabbitmq.host=127.0.0.1
 # Brevo config
 # Leave this empty for dev
 brevo.apikey=
+
+# Same value as on the api-tenant, which encrypts the student status data with it
+dossierfacile.das.encryption.key=

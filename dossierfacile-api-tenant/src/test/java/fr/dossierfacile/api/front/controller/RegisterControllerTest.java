@@ -3,6 +3,7 @@ package fr.dossierfacile.api.front.controller;
 import com.google.gson.Gson;
 import fr.dossierfacile.api.front.TestApplication;
 import fr.dossierfacile.api.front.config.ResourceServerConfig;
+import fr.dossierfacile.api.front.das.studentstatus.DasStudentStatusFetchService;
 import fr.dossierfacile.api.front.mapper.TenantMapperImpl;
 import fr.dossierfacile.api.front.model.tenant.TenantModel;
 import fr.dossierfacile.api.front.register.form.tenant.NamesForm;
@@ -67,6 +68,8 @@ class RegisterControllerTest {
     private OperatorReviewPolicy operatorReviewPolicy;
     @MockitoBean
     private LotteryTicketService lotteryTicketService;
+    @MockitoBean
+    private DasStudentStatusFetchService dasStudentStatusFetchService;
 
     @MockitoBean
     private TenantService tenantService;

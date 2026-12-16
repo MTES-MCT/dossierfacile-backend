@@ -37,6 +37,8 @@ public class MessageItem {
     @Builder.Default
     private List<DisplayableFile> analyzedFiles = new ArrayList<>();
     private Boolean avisDetected;
+    // The document carries the student status fetched from the MESR through FranceConnect ("dossier à la source")
+    private boolean dasStudentStatement;
     private DocumentDeniedReasons previousDeniedReasons;
     private DocumentAnalysisReport documentAnalysisReport;
     private String analysisReportComment;

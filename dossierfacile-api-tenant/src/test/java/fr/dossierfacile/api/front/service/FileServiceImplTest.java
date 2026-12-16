@@ -13,6 +13,8 @@ import fr.dossierfacile.common.entity.StorageFile;
 import fr.dossierfacile.common.entity.Tenant;
 import fr.dossierfacile.common.enums.ApplicationType;
 import fr.dossierfacile.common.enums.DocumentCategory;
+import fr.dossierfacile.common.enums.DocumentStatus;
+import fr.dossierfacile.common.enums.DocumentSubCategory;
 import fr.dossierfacile.common.repository.DocumentAnalysisReportRepository;
 import fr.dossierfacile.common.repository.DocumentIAFileAnalysisRepository;
 import fr.dossierfacile.common.service.interfaces.DocumentHelperService;
@@ -25,6 +27,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -32,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -57,6 +61,9 @@ class FileServiceImplTest {
 
     @Mock
     private fr.dossierfacile.document.analysis.service.DocumentIAService documentIAService;
+
+    @Mock
+    private fr.dossierfacile.common.repository.DasStudentStatusRepository dasStudentStatusRepository;
 
     @Mock
     private DocumentAnalysisReportRepository documentAnalysisReportRepository;
@@ -89,7 +96,8 @@ class FileServiceImplTest {
                 documentIAService,
                 tenantMapper
         );
-        fileService = new FileServiceImpl(fileRepository, documentService, logService, tenantRepository, producer, documentIAService);
+        fileService = new FileServiceImpl(fileRepository, documentService, logService, tenantRepository, producer, documentIAService,
+                dasStudentStatusRepository);
     }
 
     @Nested
@@ -162,6 +170,55 @@ class FileServiceImplTest {
                 verify(tenantRepository).save(tenantCaptor.capture());
                 assertThat(tenantCaptor.getValue().getId()).isEqualTo(tenant1.getId());
                 org.assertj.core.api.Assertions.assertThat(tenantCaptor.getValue().getLastUpdateDate()).isNotNull();
+            }
+        }
+
+        @Nested
+        class WhenLastFileIsDeleted {
+
+            private Tenant tenant;
+            private Document document;
+            private File file;
+
+            @BeforeEach
+            void setUp() {
+                ApartmentSharing sharing = new ApartmentSharing();
+                sharing.setId(1L);
+                sharing.setApplicationType(ApplicationType.ALONE);
+                tenant = Tenant.builder().id(1L).apartmentSharing(sharing).documents(new ArrayList<>()).build();
+                sharing.setTenants(List.of(tenant));
+                document = Document.builder().id(7L).tenant(tenant).documentCategory(DocumentCategory.PROFESSIONAL)
+                        .documentSubCategory(DocumentSubCategory.STUDENT).build();
+                document.getFiles().clear();
+                tenant.getDocuments().add(document);
+                file = File.builder().id(1L).document(document).storageFile(StorageFile.builder().build()).build();
+                document.getFiles().add(file);
+                when(fileRepository.findByIdForTenant(1L, 1L)).thenReturn(Optional.of(file));
+            }
+
+            @Test
+            void shouldDeleteTheDocumentWithoutStatement() {
+                when(dasStudentStatusRepository.existsByDocumentId(7L)).thenReturn(false);
+
+                Document result = fileService.delete(1L, tenant);
+
+                assertThat(result).isNull();
+                verify(documentRepository).delete(document);
+                verify(producer, never()).sendDocumentForPdfGeneration(any());
+            }
+
+            // The MESR statement alone still makes a document, which stays, and its PDF is rebuilt
+            @Test
+            void shouldKeepTheDocumentCarryingTheDasStudentStatus() {
+                when(dasStudentStatusRepository.existsByDocumentId(7L)).thenReturn(true);
+
+                Document result = fileService.delete(1L, tenant);
+
+                assertThat(result).isSameAs(document);
+                verify(documentRepository, never()).delete(any(Document.class));
+                verify(logService, never()).saveDocumentDeletedLog(any(), any());
+                verify(producer).sendDocumentForPdfGeneration(document);
+                assertThat(document.getDocumentStatus()).isEqualTo(DocumentStatus.TO_PROCESS);
             }
         }
 

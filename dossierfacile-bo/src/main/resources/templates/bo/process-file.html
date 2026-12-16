@@ -133,6 +133,7 @@
                                             <span th:text="'Quittances attendues : ' + ${T(fr.gouv.bo.utils.DateFormatUtil).getExpectedRentReceiptMonths()}"></span>
                                         </div>
                                     </div>
+                                    <div th:replace="~{bo/fragments/mesr-source :: mesrSource(${messageItem.dasStudentStatement})}"></div>
                                     <div th:if="${messageItem.getPreviousDeniedReasons()} != null"
                                          th:with="reasons=${messageItem.getPreviousDeniedReasons()}"
                                          class="card-header file2-background-color letter">

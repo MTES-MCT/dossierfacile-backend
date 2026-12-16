@@ -1,5 +1,6 @@
 package fr.dossierfacile.api.front.register.tenant;
 
+import fr.dossierfacile.api.front.das.studentstatus.DasStudentStatusRemoval;
 import fr.dossierfacile.api.front.mapper.TenantMapper;
 import fr.dossierfacile.api.front.model.tenant.TenantModel;
 import fr.dossierfacile.api.front.register.form.tenant.ApplicationFormV2;
@@ -35,6 +36,7 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -69,6 +71,8 @@ public class ApplicationTest {
     TenantStatusService tenantStatusService;
     @Mock
     LotteryTicketService lotteryTicketService;
+    @Mock
+    DasStudentStatusRemoval dasStudentStatusRemoval;
 
     @Spy
     @InjectMocks
@@ -169,5 +173,29 @@ public class ApplicationTest {
         verify(tenantCommonRepository).saveAll(apartmentSharing.getTenants());
         Assertions.assertThat(mainTenant.getLastUpdateDate()).isNotNull();
         Assertions.assertThat(retainedCoTenant.getLastUpdateDate()).isNotNull();
+    }
+
+    @Test
+    void saveStep_shouldRemoveTheStudentStatementWhenLeavingAlone() {
+        ApartmentSharing apartmentSharing = ApartmentSharing.builder().applicationType(ApplicationType.ALONE).build();
+        Tenant mainTenant = Tenant.builder().id(1L).apartmentSharing(apartmentSharing).build();
+        apartmentSharing.setTenants(new ArrayList<>(List.of(mainTenant)));
+
+        application.saveStep(mainTenant, ApplicationType.GROUP, Collections.emptyList(), Collections.emptyList());
+
+        verify(dasStudentStatusRemoval).removeIfPresent(mainTenant);
+    }
+
+    @Test
+    void saveStep_shouldKeepTheStudentStatementWhenStayingOrBecomingAlone() {
+        ApartmentSharing apartmentSharing = ApartmentSharing.builder().applicationType(ApplicationType.ALONE).build();
+        Tenant mainTenant = Tenant.builder().id(1L).apartmentSharing(apartmentSharing).build();
+        apartmentSharing.setTenants(new ArrayList<>(List.of(mainTenant)));
+
+        application.saveStep(mainTenant, ApplicationType.ALONE, Collections.emptyList(), Collections.emptyList());
+        apartmentSharing.setApplicationType(ApplicationType.COUPLE);
+        application.saveStep(mainTenant, ApplicationType.ALONE, Collections.emptyList(), Collections.emptyList());
+
+        verify(dasStudentStatusRemoval, never()).removeIfPresent(any());
     }
 }

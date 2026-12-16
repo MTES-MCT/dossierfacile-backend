@@ -1,0 +1,9 @@
+<!-- Shown when the document carries the student status fetched from the MESR through FranceConnect -->
+<div th:fragment="mesrSource(visible)" th:if="${visible}" class="card-header mesr-source">
+    <span class="mesr-source__badge"><i class="fa fa-info-circle"></i> Données transmises par le MESR</span>
+    <div class="mesr-source__text">
+        Les premières pages de ce document sont le relevé de statut étudiant généré par DossierFacile à partir des
+        données du ministère de l'Enseignement supérieur et de la Recherche, récupérées via FranceConnect.
+        Les pages suivantes, s'il y en a, ont été déposées par le locataire.
+    </div>
+</div>

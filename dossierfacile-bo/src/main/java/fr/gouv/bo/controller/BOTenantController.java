@@ -4,6 +4,7 @@ import fr.dossierfacile.common.config.xss.XssRequestWrapper;
 import fr.dossierfacile.common.entity.*;
 import fr.dossierfacile.common.enums.*;
 import fr.dossierfacile.common.model.apartment_sharing.ApplicationModel;
+import fr.dossierfacile.common.repository.DasStudentStatusRepository;
 import fr.dossierfacile.common.service.interfaces.PartnerCallBackService;
 import fr.gouv.bo.dto.*;
 import fr.gouv.bo.exception.MonthlySumChangedException;
@@ -56,6 +57,7 @@ public class BOTenantController {
     private final DocumentDeniedReasonsService documentDeniedReasonsService;
     private final BOApplicationAccessService applicationAccessService;
     private final BOTenantResolver tenantResolver;
+    private final DasStudentStatusRepository dasStudentStatusRepository;
 
     @GetMapping("/{id}")
     public String getTenant(
@@ -354,6 +356,7 @@ public class BOTenantController {
                         .newMonthlySum(document.getMonthlySum())
                         .customTex(document.getCustomText())
                         .avisDetected(document.getAvisDetected())
+                        .dasStudentStatement(dasStudentStatusRepository.existsByDocumentId(document.getId()))
                         .documentCategory(document.getDocumentCategory())
                         .documentSubCategory(document.getDocumentSubCategory())
                         .documentCategoryStep(document.getDocumentCategoryStep())

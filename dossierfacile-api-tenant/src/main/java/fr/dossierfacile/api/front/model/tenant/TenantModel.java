@@ -35,6 +35,8 @@ public class TenantModel {
     private Boolean validationRequested;
     // Whether the opt-in question must be displayed (primitive: always serialized)
     private boolean optInEligible;
+    /** The tenant can fetch their student status from the MESR (see DasStudentStatusEligibility). Never shown to partners. */
+    private boolean dasStudentStatusEligible;
     // Verification lottery state;
     private LotteryPublicStatus lotteryStatus;
     // Only set with lotteryStatus COOLDOWN: date from which a new application is allowed

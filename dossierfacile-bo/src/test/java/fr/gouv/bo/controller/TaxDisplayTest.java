@@ -4,6 +4,7 @@ import fr.dossierfacile.common.entity.*;
 import fr.dossierfacile.common.enums.*;
 import fr.dossierfacile.common.enums.TypeGuarantor;
 import fr.dossierfacile.common.repository.LinkLogRepository;
+import fr.dossierfacile.common.repository.DasStudentStatusRepository;
 import fr.dossierfacile.common.service.ApartmentSharingLinkService;
 import fr.dossierfacile.common.service.interfaces.ApartmentSharingCommonService;
 import fr.dossierfacile.common.service.interfaces.PartnerCallBackService;
@@ -90,6 +91,8 @@ class TaxDisplayTest {
     private BOApplicationAccessService applicationAccessService;
     @MockitoBean
     private BOTenantResolver tenantResolver;
+    @MockitoBean
+    private DasStudentStatusRepository dasStudentStatusRepository;
 
     // BOApartmentSharingController dependencies
     @MockitoBean

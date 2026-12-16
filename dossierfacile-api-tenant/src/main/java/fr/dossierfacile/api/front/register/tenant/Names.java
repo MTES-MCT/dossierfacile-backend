@@ -1,5 +1,6 @@
 package fr.dossierfacile.api.front.register.tenant;
 
+import fr.dossierfacile.api.front.das.studentstatus.DasStudentStatusRemoval;
 import fr.dossierfacile.api.front.mapper.TenantMapper;
 import fr.dossierfacile.api.front.model.tenant.TenantModel;
 import fr.dossierfacile.api.front.register.SaveStep;
@@ -40,10 +41,16 @@ public class Names implements SaveStep<NamesForm> {
     private final ClientAuthenticationFacade clientAuthenticationFacade;
     private final DocumentIAService documentIAService;
     private final MailService mailService;
+    private final DasStudentStatusRemoval dasStudentStatusRemoval;
 
     @Override
     @Transactional
     public TenantModel saveStep(Tenant tenant, NamesForm namesForm) {
+        // Before the documents to process are listed, since the removal may delete the student document
+        if (namesForm.getOwnerType() == TenantOwnerType.THIRD_PARTY) {
+            dasStudentStatusRemoval.removeIfPresent(tenant);
+        }
+
         // When preferred is not set, the front send an empty string that will cause trouble when comparing
         var preferredName = StringUtils.trimToNull(namesForm.getPreferredName());
         var tenantPreferredName = StringUtils.trimToNull(tenant.getPreferredName());
